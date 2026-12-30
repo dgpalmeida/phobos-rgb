@@ -17,3 +17,8 @@ node_modules/
 /out/
 .DS_Store
 Thumbs.db
+bin/
+obj/
+.avalonia-build-tasks/
+*.user
+*.suo

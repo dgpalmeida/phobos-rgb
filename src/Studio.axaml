@@ -1,0 +1,167 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:p="using:Phobos" x:Class="Phobos.Studio" Title="Phobos RGB  •  Estúdio"
+        Width="1230" Height="884" MinWidth="930" MinHeight="640" Background="#0E0F13"
+        Foreground="#F3F3F6" FontFamily="Segoe UI" WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="Button">
+      <Setter Property="Background" Value="#24262F"/>
+      <Setter Property="Foreground" Value="#E3E4EC"/>
+      <Setter Property="Padding" Value="13,8"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#FF7548"/>
+      <Setter Property="Foreground" Value="#210F09"/>
+    </Style>
+    <Style Selector="Button.slim">
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="8,5"/>
+    </Style>
+    <Style Selector="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#A6A8B6"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style Selector="TextBlock.section"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="16"/></Style>
+    <Style Selector="TextBlock.kicker">
+      <Setter Property="FontSize" Value="11"/><Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="LetterSpacing" Value="1.5"/><Setter Property="Foreground" Value="#ACAEBC"/>
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="#191B22"/><Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="BorderBrush" Value="#2C2E38"/><Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="TextBox"><Setter Property="Background" Value="#101116"/><Setter Property="CornerRadius" Value="6"/></Style>
+    <Style Selector="Slider"><Setter Property="MinHeight" Value="26"/></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="68,*,32">
+    <Border Background="#15161C" BorderBrush="#292B34" BorderThickness="0,0,0,1" Padding="26,0">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="11">
+          <Canvas Width="45" Height="40" VerticalAlignment="Center">
+            <Ellipse Width="32" Height="32" Canvas.Left="6" Canvas.Top="4">
+              <Ellipse.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="90%,100%"><GradientStop Offset="0" Color="#FFB064"/><GradientStop Offset="0.65" Color="#FF603B"/><GradientStop Offset="1" Color="#99293B"/></LinearGradientBrush></Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Width="48" Height="14" Canvas.Left="-2" Canvas.Top="13" Stroke="#17171D" StrokeThickness="3" RenderTransform="rotate(-28deg)"/>
+            <Ellipse Width="48" Height="14" Canvas.Left="-2" Canvas.Top="12" Stroke="#FF9362" StrokeThickness="1.6" RenderTransform="rotate(-28deg)"/>
+            <Ellipse Width="5" Height="5" Canvas.Left="36" Canvas.Top="5" Fill="#FFE3B4"/>
+          </Canvas>
+          <TextBlock FontSize="19" FontWeight="Bold" LetterSpacing="2">PHOBOS</TextBlock>
+          <TextBlock Foreground="#FF8458" FontWeight="Bold" Margin="-6,2,0,0">RGB</TextBlock>
+        </StackPanel>
+        <Border Grid.Column="1" Background="#383942" Width="1" Height="26" Margin="22,0"/>
+        <TextBox Grid.Column="2" x:Name="ProfileName" Background="Transparent" BorderThickness="0" Width="172" FontSize="15" FontWeight="SemiBold" MaxLength="48" ToolTip.Tip="Renomear perfil" AutomationProperties.Name="Nome do perfil" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Name="Undo" Classes="flat" ToolTip.Tip="Desfazer · Ctrl+Z" FontSize="20">↶</Button>
+          <Button Name="Redo" Classes="flat" ToolTip.Tip="Refazer · Ctrl+Y" FontSize="20">↷</Button>
+          <Button Name="OpenFile">Abrir</Button>
+          <Button Name="SaveFile" Classes="primary"><StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Width="15" Height="15" Data="M2 2 L18 2 22 6 22 22 2 22 Z M5 4 L5 10 17 10 17 4 Z M6 14 L6 20 18 20 18 14 Z"/>
+            <TextBlock>Salvar perfil</TextBlock></StackPanel></Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="24,18,24,8" Spacing="14" MaxWidth="1580">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock FontSize="21" FontWeight="SemiBold">HyperX Mars RGB</TextBlock>
+            <Border Background="#25262E" CornerRadius="5" Padding="9,3"><TextBlock Classes="muted">US · 104 teclas</TextBlock></Border>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="9">
+            <Ellipse Name="StatusDot" Width="7" Height="7" Fill="#868997"/>
+            <TextBlock Classes="muted" Name="DeviceState"/>
+            <Border Width="1" Height="16" Background="#393B47" Margin="6,0"/>
+            <TextBlock Foreground="#FF976A" FontWeight="SemiBold" FontSize="12" ToolTip.Tip="Nenhuma configuração é enviada ao teclado.">Prévia local</TextBlock>
+          </StackPanel>
+        </Grid>
+        <Border Classes="panel" ClipToBounds="True">
+          <Grid RowDefinitions="52,Auto,54">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Classes="kicker" Margin="0,0,8,0">SELEÇÃO</TextBlock>
+                <Button Name="AllKeys" Classes="slim">Tudo</Button>
+                <Button Name="Wasd" Classes="slim">WASD</Button>
+                <Button Name="Arrows" Classes="slim">Setas</Button>
+                <Button Name="Numbers" Classes="slim">Numérico</Button>
+                <Button Name="Strip" Classes="slim">Faixa LED</Button>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Classes="muted" Name="Count"/>
+                <Button Name="ClearSelection" Classes="flat" Foreground="#FF9169">Limpar</Button>
+              </StackPanel>
+            </Grid>
+            <Border Grid.Row="1" Background="#101117" BorderThickness="0,1" BorderBrush="#292B35" Padding="16,6">
+              <p:Keyboard x:Name="Board" Height="348" AutomationProperties.Name="Teclado virtual. Use as setas e espaço para selecionar."/>
+            </Border>
+            <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="18,0">
+              <Button Name="Restart" Classes="flat" FontSize="18" ToolTip.Tip="Voltar ao início">↺</Button>
+              <Button Name="Play" Grid.Column="1" Classes="primary" Width="32" Height="32" Padding="0" CornerRadius="16" ToolTip.Tip="Pausar ou reproduzir · Espaço"/>
+              <TextBlock Name="ClockText" Grid.Column="2" FontFamily="Consolas" Foreground="#FF966C" Margin="14,0"/>
+              <Slider Name="TimeBar" Grid.Column="3" Maximum="12" SmallChange="0.05" LargeChange="1" VerticalAlignment="Center" AutomationProperties.Name="Instante da prévia"/>
+              <TextBlock Grid.Column="4" Classes="muted" FontFamily="Consolas" Margin="14,0">12.00 s</TextBlock>
+              <ToggleSwitch Grid.Column="5" Name="Loop" OnContent="Repetir" OffContent="Repetir" IsChecked="True" MinWidth="100" FontSize="12"/>
+            </Grid>
+          </Grid>
+        </Border>
+        <Grid ColumnDefinitions="32*,14,68*" Height="252">
+          <Border Classes="panel" Padding="16,12">
+            <Grid RowDefinitions="36,*,34">
+              <DockPanel><Button Name="Add" Classes="slim" DockPanel.Dock="Right" Foreground="#FF956F">+ Camada</Button>
+                <TextBlock Classes="section">Camadas</TextBlock></DockPanel>
+              <ScrollViewer Grid.Row="1" Margin="0,6" Name="LayerScroll"><StackPanel Name="LayerList" Spacing="5"/></ScrollViewer>
+              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="5">
+                <Button Name="Raise" Classes="slim" ToolTip.Tip="Mover para cima">↑</Button>
+                <Button Name="Lower" Classes="slim" ToolTip.Tip="Mover para baixo">↓</Button>
+                <Button Name="Solo" Classes="slim" ToolTip.Tip="Mostrar apenas a camada ativa">Solo</Button>
+                <Button Name="Delete" Classes="slim">Excluir</Button>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Grid.Column="2" Classes="panel" Padding="18,12">
+            <Grid RowDefinitions="36,*,32">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Classes="section">Ajustes do efeito</TextBlock>
+                <ComboBox Name="Effects" Grid.Column="2" FontSize="14" MinWidth="160" CornerRadius="7" AutomationProperties.Name="Efeito"/>
+              </Grid>
+              <Grid Grid.Row="1" ColumnDefinitions="45*,24,55*" Margin="0,10">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="kicker">PALETA</TextBlock>
+                  <Grid ColumnDefinitions="*,8,*">
+                    <Button Name="ColorA" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
+                    <Button Name="ColorB" Grid.Column="2" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
+                  </Grid>
+                  <Border Name="GradientBar" Height="7" CornerRadius="4"/>
+                  <UniformGrid Name="Swatches" Rows="1" Height="26"/>
+                  <TextBlock Classes="muted" Name="PaletteHint" TextWrapping="Wrap"/>
+                </StackPanel>
+                <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,*,Auto,*">
+                  <DockPanel><TextBlock Name="OpacityText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Opacidade</TextBlock></DockPanel>
+                  <Slider Name="OpacityBar" Grid.Row="1" Maximum="100" SmallChange="1" AutomationProperties.Name="Opacidade"/>
+                  <DockPanel Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Velocidade</TextBlock></DockPanel>
+                  <Slider Name="SpeedBar" Grid.Row="3" Minimum="0.25" Maximum="4" TickFrequency="0.25" IsSnapToTickEnabled="True" AutomationProperties.Name="Velocidade"/>
+                  <DockPanel Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="AngleLabel">Direção</TextBlock></DockPanel>
+                  <Slider Name="AngleBar" Grid.Row="5" Maximum="360" SmallChange="1" AutomationProperties.Name="Direção"/>
+                </Grid>
+              </Grid>
+              <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+                <TextBlock Name="MaskCount" Classes="muted"/>
+                <Button Name="ShowMask" Grid.Column="1" Classes="slim" Margin="0,0,6,0">Ver área</Button>
+                <Button Name="SetMask" Grid.Column="2" Classes="slim" Foreground="#FF946B">Usar seleção</Button>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </StackPanel>
+    </ScrollViewer>
+    <DockPanel Grid.Row="2" Margin="26,0">
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.1.0"/>
+      <TextBlock Classes="muted" Name="Feedback" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+  </Grid>
+</Window>

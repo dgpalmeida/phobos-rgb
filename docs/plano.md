@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-A primeira versão deve responder a uma pergunta simples. Consigo criar um efeito, fechar o editor e recuperar a mesma cena sem depender de um teclado conectado?
+A versão 0.1.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
 
 ## Marcos e critérios de entrega
 
@@ -13,23 +13,23 @@ A primeira versão deve responder a uma pergunta simples. Consigo criar um efeit
 | 5 · Aplicação | Habilitar apenas operações comprovadas para cada revisão | Simular resposta inválida, falha parcial e reconexão antes de testes físicos |
 | 6 · Reprodução ao vivo | Condicionada a um canal temporário validado | Medir cadência sustentável sem gravar perfis em memória permanente |
 
-## Organização proposta
+## Organização atual
 
-Criar cada diretório junto com sua primeira implementação e seus testes. A linguagem e o framework ainda estão em avaliação.
+C# com .NET 10 e Avalonia. O motor recebe o tempo explicitamente e mantém a geometria separada da numeração física.
 
 | Caminho previsto | Responsabilidade |
 |---|---|
-| `src/editor/` | Seleção, histórico, controles e prévia |
-| `src/engine/` | Transformar cena, geometria e instante em cores por elemento |
-| `src/profiles/` | Validar, salvar e migrar documentos locais |
-| `src/devices/mars/` | Detectar capacidades do Mars e traduzir operações autorizadas |
-| `tests/` | Cenas de referência, relógio controlado e dispositivo simulado |
+| `src/Studio* e src/Keyboard.cs` | Seleção, histórico, controles e prévia |
+| `src/Engine.cs` | Transformar cena, geometria e instante em cores por elemento |
+| `src/Scene.cs` | Validar perfis e manter o histórico |
+| `src/Mars.cs` | Consultar a presença do VID/PID no Windows |
+| `tests/` | Cenas de referência, tempo controlado e teste de interface |
 
 O editor mostra a mesma saída calculada pelo motor para qualquer destino. Realces de seleção pertencem à interface e ficam fora do perfil. Os efeitos recebem coordenadas visuais e identificadores estáveis. Apenas o módulo do teclado conhece endereços físicos.
 
 ## Interface
 
-O teclado ocupa o centro. Uma lista de camadas permite ocultar, isolar e reordenar efeitos. O painel lateral mostra os parâmetros da seleção. A faixa de tempo aparece ao editar animações. Todos os controles essenciais devem aceitar navegação por teclado e ter nomes acessíveis.
+O teclado ocupa o centro. Abaixo dele, uma lista permite ocultar, isolar e reordenar camadas. O painel de ajustes mostra os parâmetros da camada ativa. A faixa de tempo permite pausar e navegar pela animação. Todos os controles essenciais devem aceitar navegação por teclado e ter nomes acessíveis.
 
 **Salvar no computador**, **Aplicar ao teclado** e **Reproduzir ao vivo** são ações independentes. A interface deve explicar por que determinada ação está indisponível. Quando o dispositivo some, a cena continua editável e qualquer transmissão pendente é interrompida.
 

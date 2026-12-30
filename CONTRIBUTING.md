@@ -9,4 +9,4 @@ Aceitamos discussões em português ou inglês. Nesta etapa, propostas de intera
 - Não inclua software proprietário, firmware, perfis pessoais, capturas USB brutas ou cópias de outros projetos. A pasta local `research/` é ignorada intencionalmente.
 - A prévia e os testes automatizados devem funcionar sem enviar comandos a um dispositivo real. Uma alteração de estado físico precisa ser uma ação explícita do usuário.
 
-Não há dependências para instalar nem uma rotina de compilação nesta etapa.
+Consulte o [guia de compilação e testes](README.md#compilar). Inclua uma verificação reproduzível ao corrigir um erro.

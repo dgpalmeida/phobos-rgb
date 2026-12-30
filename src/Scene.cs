@@ -1,0 +1,87 @@
+using System.Text.Json;
+
+namespace Phobos;
+
+public record KeyCap(int Id, string Label, double X, double Y, double W, double H)
+{
+    public double Cx => X + W / 2;
+    public double Cy => Y + H / 2;
+    public static readonly KeyCap[] All = Load();
+    public static readonly Dictionary<int, KeyCap> ById = All.ToDictionary(k => k.Id);
+    static KeyCap[] Load()
+    {
+        using var data = typeof(KeyCap).Assembly.GetManifestResourceStream("Phobos.mars-us.json")!;
+        return JsonSerializer.Deserialize<KeyCap[]>(data, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+    }
+}
+
+public enum Effect { Onda, Órbita, Impacto, Poeira, Respiração, Sólida }
+public record Layer(Effect Effect, int A, int B, int[] Mask, double Opacity = 1,
+    double Speed = 1, bool Visible = true, int Origin = 39, double Angle = 0)
+{
+    public static Layer Create(Effect effect, IEnumerable<int>? selection = null) =>
+        new(effect, 0x7245ff, 0x18e5ed, selection?.ToArray() ?? KeyCap.All.Select(k => k.Id).ToArray());
+}
+
+public record Scene(int Version, string Layout, string Name, Layer[] Layers, double Time = 0)
+{
+    public const double Duration = 12;
+    public static Scene Default => new(1, "mars-us", "Horizonte", [
+        new(Effect.Sólida, 0xff8b56, 0xff6338, [39,56,57,58]),
+        Layer.Create(Effect.Onda) with { A = 0xfc4482, B = 0x27deff, Angle = 15 }
+    ]);
+
+    static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) {
+        WriteIndented = true, MaxDepth = 12, RespectRequiredConstructorParameters = true,
+        UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+    };
+    public string Encode() => JsonSerializer.Serialize(this, Options);
+    public static Scene Decode(string source)
+    {
+        if (source.Length > 256_000) throw new InvalidDataException("Arquivo muito grande.");
+        var s = JsonSerializer.Deserialize<Scene>(source, Options);
+        if (s is not { Version: 1, Layout: "mars-us", Layers.Length: >= 1 and <= 16,
+            Name.Length: >= 1 and <= 48, Time: >= 0 and <= Duration }
+            || string.IsNullOrWhiteSpace(s.Name) || s.Name.Any(char.IsControl))
+            throw new InvalidDataException("Perfil incompatível.");
+        foreach (var l in s.Layers)
+        {
+            if (l is not { Opacity: >= 0 and <= 1, Speed: >= .25 and <= 4, Angle: >= 0 and <= 360,
+                A: >= 0 and <= 0xffffff, B: >= 0 and <= 0xffffff, Mask.Length: >= 1 and <= 119 }
+                || !Enum.IsDefined(l.Effect) || !KeyCap.ById.ContainsKey(l.Origin)
+                || !l.Mask.All(KeyCap.ById.ContainsKey) || l.Mask.Distinct().Count() != l.Mask.Length)
+                throw new InvalidDataException("Camada inválida.");
+        }
+        return s;
+    }
+}
+
+public sealed class History
+{
+    readonly List<Scene> past = [];
+    readonly Stack<Scene> future = new();
+    public Scene Current { get; private set; } = Scene.Default;
+    public bool CanUndo => past.Count > 0;
+    public bool CanRedo => future.Count > 0;
+    public void Change(Scene next, bool merge = false)
+    {
+        if (next == Current) return;
+        if (!merge || past.Count == 0) past.Add(Current);
+        if (past.Count > 100) past.RemoveAt(0);
+        future.Clear();
+        Current = next;
+    }
+    public void Undo()
+    {
+        if (!CanUndo) return;
+        future.Push(Current);
+        Current = past[^1];
+        past.RemoveAt(past.Count - 1);
+    }
+    public void Redo()
+    {
+        if (!CanRedo) return;
+        past.Add(Current);
+        Current = future.Pop();
+    }
+}
