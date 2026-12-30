@@ -1,10 +1,10 @@
 # Phobos RGB
 
-Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Crie efeitos por tecla e combine até 16 camadas em uma prévia animada.
+Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Personalize as cores por tecla com até 16 camadas ou escolha uma animação nativa do Mars.
 
 ![Estúdio do Phobos RGB com o perfil Marte azul](docs/estudio.png)
 
-**v0.4.0 · Windows x64** — Editor offline com gravação de iluminação no HyperX Mars RGB (0951:16C6, revisão 0100). O Phobos usa o HID do Windows sem capturar digitação. O Genesis não é necessário para usar o aplicativo.
+**v0.5.0 · Windows x64** — Editor offline com gravação de iluminação no HyperX Mars RGB (0951:16C6, revisão 0100). O Phobos usa o HID do Windows sem capturar digitação. O Genesis não é necessário para usar o aplicativo.
 
 ## Do perfil ao teclado
 
@@ -18,15 +18,16 @@ Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Crie efeitos p
 | Cena | Resultado no dispositivo |
 |---|---|
 | Cores por tecla, faixa e camadas | Quadro fixo da prévia. Testado em um Mars com fundo e faixa azuis e WASD laranja. |
-| Animação do editor | Quadro fixo do instante escolhido. A reprodução contínua por USB não está habilitada. |
-| Onda ou Respiração sem camadas adicionais | Opção nativa experimental e desmarcada por padrão. Requer brilho positivo. Ainda sem validação física. A Onda usa cores do firmware. O brilho, a velocidade e a direção são aproximados. |
+| Onda | Animação nativa confirmada pelo proprietário. Quatro direções e cores do firmware. |
+| Respiração, Ciclo e Carga | Animações nativas experimentais. Respiração usa uma cor, Ciclo usa o espectro e Carga usa a paleta do Genesis. |
+| Apagado | Todas as posições recebem preto. Aumente o brilho e aplique novamente para reacender. |
 
 ## Experimente
 
-1. Para uma única cor, clique em **Cor fixa em tudo**. Escolha uma das 155 amostras da colmeia ou digite RGB (0 a 255) ou HEX. **Aplicar em tudo** substitui a composição inteira. Ctrl+Z recupera as camadas anteriores.
-2. Para animar, escolha Onda, Órbita, Impacto, Poeira ou Respiração. O **brilho geral** afeta a cena inteira. **Velocidade** só aparece em efeitos animados. Em Órbita e Impacto, clique em **Centro do efeito** e depois em uma tecla.
-3. Para manter uma **Onda com WASD fixo**, abra **Modos**, escolha Onda e clique em WASD. Escolha uma cor ou outro efeito, como Respiração. O editor cria uma camada só para essas teclas. **Limpar** volta à edição do fundo sem apagar a camada. Para editá-la novamente, abra **Camadas** no canto inferior esquerdo. A primeira da lista tem prioridade nas áreas compartilhadas.
-4. Em uma animação, arraste o marcador para pausar. Salve o perfil em JSON. A versão 0.4 abre os perfis da 0.1 com brilho de 100%. O último efeito de tela inteira dos perfis antigos serve como fundo quando está na base, visível e opaco. Nos demais casos, a importação acrescenta um fundo preto para preservar a aparência. Guarde uma cópia se ainda usar versões antigas.
+1. Para uma única cor, clique em **Cor fixa em tudo**. Arraste no espectro, ajuste a luminosidade à direita ou digite RGB ou HEX. **Aplicar em tudo** substitui a composição inteira. Ctrl+Z recupera as camadas anteriores.
+2. Para colorir uma região, escolha **Cor fixa**, selecione WASD ou arraste nas teclas e clique em uma amostra. **Limpar** volta ao fundo. **Camadas** permite editar a área, a ordem e a opacidade.
+3. Escolher uma animação suspende as camadas até voltar ao modo fixo. Brilho e velocidade usam cinco níveis. A prévia é aproximada. Pausar a prévia não muda o efeito gravado.
+4. Perfis antigos com animações por região, Impacto, Órbita ou Poeira são recusados sem modificar o arquivo. Em perfis compatíveis os valores são ajustados aos níveis do dispositivo.
 5. Abra **Ajuda** no aplicativo para consultar o guia com exemplos, atalhos e soluções rápidas.
 
 | Atalho | Ação |
@@ -65,4 +66,4 @@ Projeto independente da comunidade, sem vínculo oficial com a HyperX ou a HP.
 
 ---
 
-**English** · Phobos RGB is a source-available desktop lighting editor for the HyperX Mars RGB. Version 0.4.0 supports local profiles and explicitly confirmed lighting writes on Windows. Applying a profile replaces the onboard lighting presets. Native animations are experimental. Contributions in English or Portuguese are welcome.
+**English** · Phobos RGB is a source-available desktop lighting editor for the HyperX Mars RGB. Version 0.5.0 supports local profiles and explicitly confirmed lighting writes on Windows. Applying a profile replaces the onboard lighting presets. Native animations are experimental. Contributions in English or Portuguese are welcome.

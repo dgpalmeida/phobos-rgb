@@ -62,12 +62,9 @@ public static class MarsLighting
         data[offset+2]=(byte)color;
     }
 
-    public static bool CanAnimate(Scene scene) =>
-        scene.Brightness > 0 && scene.Layers is [{ Visible:true, Opacity:1, Effect:Effect.Onda or Effect.Respiração } l]
-        && l.Mask.Length == KeyCap.All.Length;
-
-    internal static byte[] Encode(Scene scene, bool native = false)
+    internal static byte[] Encode(Scene scene)
     {
+        scene.ValidateModes();
         var data = new byte[15*64];
         // Five effect presets, nine blocks of RGB cells, one mode selector.
         int[] modes = [1,3,4,5,8];
@@ -85,42 +82,43 @@ public static class MarsLighting
         data[256+60]=1;
         data[256+61]=1;
         var colors = new int[144];
-        Engine.Render(scene,scene.Time,colors);
+        var layer = scene.Layers[^1];
+        byte level = (byte)scene.Level();
+        // Keep the custom map independent of the native animation clock.
+        if (level != 0)
+        {
+            var fixedLayers = scene.Layers.ToArray();
+            fixedLayers[^1] = layer with { Effect = Effect.Sólida };
+            Engine.Render(scene with { Layers = fixedLayers, Brightness = 1 },0,colors);
+        }
         for (int i=0;i<144;i++) data[320+i*4]=0x80;
         foreach(var key in KeyCap.All) Rgb(data,321+Slot(key.Id)*4,colors[key.Id]);
         data[896]=0x80;
-        data[897]=5;
-        if (native)
+        // Off is a black map, never an undocumented firmware level zero.
+        data[897]=level == 0 ? (byte)5 : level;
+        if (level > 0 && layer.Effect != Effect.Sólida)
         {
-            if (!CanAnimate(scene)) throw new InvalidOperationException("Perfil incompatível com animação nativa.");
-            var layer = scene.Layers[0];
-            // Five discrete firmware levels. The actual timing and orientation
-            // are still experimental. No additional traffic after this write.
-            byte level = (byte)Math.Clamp(Math.Round(scene.Brightness * 5),1,5);
-            byte rate = (byte)Math.Clamp(3 + Math.Round(Math.Log2(layer.Speed)),1,5);
-            bool wave = layer.Effect == Effect.Onda;
-            int slot = wave ? 192 : 0;
-            if (wave)
-            {
-                int direction = (int)Math.Round(layer.Angle / 90) % 4;
-                data[slot+61] = new byte[] {2,3,1,0}[direction];
-            }
-            else
-            {
+            int slot = layer.Effect switch {
+                Effect.Onda => 192, Effect.Ciclo => 64, Effect.Carga => 256,
+                Effect.Respiração => 0, _ => throw new InvalidDataException()
+            };
+            if (layer.Effect == Effect.Onda)
+                data[slot+61] = new byte[] {2,3,1,0}[Scene.Direction(layer)];
+            if (layer.Effect == Effect.Respiração)
                 for (int i=0;i<5;i++) Rgb(data,1+i*3,layer.A);
-            }
             data[slot+62]=level;
-            data[slot+63]=rate;
+            data[slot+63]=(byte)Scene.Rate(layer);
             data[896]=data[slot];
+            data[897]=5;
         }
         data[958]=0xaa;
         data[959]=0x55;
         return data;
     }
 
-    internal static void Transfer(IMarsReports link, Scene? scene, bool native = false)
+    internal static void Transfer(IMarsReports link, Scene? scene)
     {
-        byte[]? image = scene is null ? null : Encode(scene,native);
+        byte[]? image = scene is null ? null : Encode(scene);
         Identify(link);
         if (image is null) return;
         // One transaction per explicit confirmation. Never retry a flash write.
@@ -132,7 +130,7 @@ public static class MarsLighting
         }
         Verify(link,image);
     }
-    public static void Run(Scene? snapshot, bool native = false)
+    public static void Run(Scene? snapshot)
     {
         using var mutex = new Mutex(false, @"Local\PhobosRGB.MarsLighting");
         try { if (!mutex.WaitOne(0)) throw new IOException("Outra operação do Phobos está em andamento."); }
@@ -143,7 +141,7 @@ public static class MarsLighting
             foreach(var p in genesis) p.Dispose();
             if(genesis.Length!=0) throw new IOException("Feche o HyperX Genesis antes de usar o Mars.");
             using var link = new MarsHid();
-            Transfer(link,snapshot,native);
+            Transfer(link,snapshot);
         }
         finally { mutex.ReleaseMutex(); }
     }

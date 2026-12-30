@@ -13,7 +13,7 @@ public sealed class Palette : StackPanel
     readonly TextBox hex = new() { MaxLength = 7 };
     readonly Border sample = new() { Height = 46, CornerRadius = new CornerRadius(7) };
     readonly TextBlock status = new() { FontSize = 12 };
-    readonly Honeycomb comb = new();
+    readonly SpectrumPicker spectrum = new();
     bool syncing;
     public int Value { get; private set; }
     public bool Valid { get; private set; }
@@ -22,8 +22,8 @@ public sealed class Palette : StackPanel
     public Palette(int initial)
     {
         Spacing = 10;
-        Children.Add(comb);
-        comb.Picked += rgb => Set(rgb);
+        Children.Add(spectrum);
+        spectrum.Picked += rgb => Set(rgb);
         var fields = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*,1.65*") };
         string[] labels = ["R", "G", "B", "HEX"];
         for (int i = 0; i < 4; i++)
@@ -84,69 +84,98 @@ public sealed class Palette : StackPanel
             if (source != channels[i]) channels[i].Text = ((rgb >> (16 - 8*i)) & 255).ToString();
         if (source != hex) hex.Text = $"#{rgb:X6}";
         sample.Background = new SolidColorBrush(Color.FromUInt32(0xff000000u | (uint)rgb));
-        comb.Current = rgb;
-        comb.InvalidateVisual();
+        spectrum.Current = rgb;
+        spectrum.InvalidateVisual();
         status.Foreground = Brushes.LightGray;
-        status.Text = "Escolha na colmeia ou digite RGB e HEX.";
+        status.Text = "Arraste no espectro ou ajuste a luminosidade à direita.";
         syncing = false;
         Preview?.Invoke(rgb);
     }
 }
 
-public sealed class Honeycomb : Control
+public sealed class SpectrumPicker : Control
 {
-    record Cell(Point Point, int Color, StreamGeometry Shape);
-    readonly List<Cell> cells = [];
-    public int Current { get; set; }
+    const double X = 8, Y = 10, W = 320, H = 156, Bar = 346;
+    double hue, saturation, light;
+    bool dragging, luminance;
     public event Action<int>? Picked;
-    int hover = -1;
-    public Honeycomb()
+    public int Current
+    {
+        set
+        {
+            if (dragging) return;
+            var c = Color.FromUInt32(0xff000000u | (uint)value).ToHsl();
+            if (c.S > 0) hue = c.H;
+            saturation = c.S;
+            light = c.L;
+        }
+    }
+    public SpectrumPicker()
     {
         Width = 380;
-        Height = 250;
-        Cursor = new Cursor(StandardCursorType.Hand);
-        for (int row=0; row<10; row++)
-        {
-            for (int col=0; col<16-(row%2); col++)
-            {
-                double hue = (col + .5*(row%2))*360/16;
-                double saturation = Math.Min(1, .22 + row*.2);
-                double value = 1 - Math.Max(0,row-4)*.15;
-                if (row == 9) { saturation = 0; value = 1 - col/14d; }
-                var rgb = new HsvColor(1,hue,saturation,value).ToRgb();
-                var center = new Point(17.5 + (col+.5*(row%2))*23, 18 + row*23.5);
-                var shape = new StreamGeometry();
-                using (var path = shape.Open())
-                {
-                    for (int i=0; i<6; i++)
-                    {
-                        double angle = i*Math.PI/3;
-                        var point = center + new Point(12*Math.Sin(angle),14*Math.Cos(angle));
-                        if (i==0) path.BeginFigure(point,true); else path.LineTo(point);
-                    }
-                    path.EndFigure(true);
-                }
-                cells.Add(new(center, (rgb.R<<16)|(rgb.G<<8)|rgb.B, shape));
-            }
-        }
-        ToolTip.SetTip(this,"Clique em uma cor. A última linha vai de branco a preto.");
+        Height = 176;
+        Cursor = new Cursor(StandardCursorType.Cross);
+        ToolTip.SetTip(this,"Matiz na horizontal, saturação na vertical. A barra vai de branco a preto.");
     }
-    int Hit(Point p) => cells.FindIndex(c => c.Shape.FillContains(p));
-    protected override void OnPointerMoved(PointerEventArgs e) { hover = Hit(e.GetPosition(this)); InvalidateVisual(); }
-    protected override void OnPointerExited(PointerEventArgs e) { hover = -1; InvalidateVisual(); }
+    internal static int Rgb(double h, double s, double l)
+    {
+        var c = new HslColor(1,h,s,l).ToRgb();
+        return c.R << 16 | c.G << 8 | c.B;
+    }
+    void Update(Point p)
+    {
+        double y = Math.Clamp((p.Y-Y)/H,0,1);
+        if (luminance) light = 1-y;
+        else
+        {
+            hue = Math.Clamp((p.X-X)/W,0,1)*360;
+            saturation = 1-y;
+            if (light is 0 or 1) light = .5;
+        }
+        Picked?.Invoke(Rgb(hue,saturation,light));
+        InvalidateVisual();
+    }
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        int i = Hit(e.GetPosition(this));
-        if (i >= 0) Picked?.Invoke(cells[i].Color);
+        var p = e.GetPosition(this);
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || p.Y < Y || p.Y > Y+H) return;
+        luminance = p.X >= Bar;
+        if (!luminance && (p.X < X || p.X > X+W)) return;
+        dragging = true;
+        e.Pointer.Capture(this);
+        Update(p);
     }
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        if (dragging) Update(e.GetPosition(this));
+    }
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        dragging = false;
+        e.Pointer.Capture(null);
+    }
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) => dragging = false;
+
     public override void Render(DrawingContext ctx)
     {
-        for (int i=0; i<cells.Count; i++)
+        var rainbow = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft, EndPoint = new RelativePoint(1,0,RelativeUnit.Relative) };
+        for (int i=0;i<=6;i++) rainbow.GradientStops.Add(new GradientStop(new HslColor(1,i*60,1,.5).ToRgb(),i/6d));
+        var rect = new Rect(X,Y,W,H);
+        ctx.FillRectangle(rainbow,rect);
+        ctx.FillRectangle(new LinearGradientBrush {
+            StartPoint = RelativePoint.TopLeft, EndPoint = new RelativePoint(0,1,RelativeUnit.Relative),
+            GradientStops = [new(Color.FromArgb(0,128,128,128),0),new(Colors.Gray,1)]
+        },rect);
+        ctx.FillRectangle(new LinearGradientBrush {
+            StartPoint = RelativePoint.TopLeft, EndPoint = new RelativePoint(0,1,RelativeUnit.Relative),
+            GradientStops = [new(Colors.White,0),new(new HslColor(1,hue,saturation,.5).ToRgb(),.5),new(Colors.Black,1)]
+        },new Rect(Bar,Y,16,H));
+        var cursor = new Point(X+W*hue/360,Y+H*(1-saturation));
+        double y = Y+H*(1-light);
+        foreach (var pen in new[] {new Pen(Brushes.Black,4),new Pen(Brushes.White,2)})
         {
-            var c = cells[i];
-            var brush = new SolidColorBrush(Color.FromUInt32(0xff000000u | (uint)c.Color));
-            ctx.DrawGeometry(brush, i == hover || c.Color == Current ? new Pen(Brushes.White,2) : null,c.Shape);
-            if (c.Color == Current) ctx.DrawEllipse(Brushes.Black,new Pen(Brushes.White,1.5),c.Point,4,4);
+            ctx.DrawEllipse(null,pen,cursor,5,5);
+            ctx.DrawRectangle(null,pen,new Rect(Bar-3,y-2,22,4));
         }
     }
 }

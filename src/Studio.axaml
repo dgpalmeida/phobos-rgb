@@ -148,27 +148,25 @@
             <Grid Name="Inspector" RowDefinitions="36,*,Auto">
               <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Classes="section" Name="TitleEffect"/>
-                <ComboBox Name="Effects" Grid.Column="2" FontSize="14" MinWidth="160" CornerRadius="7" AutomationProperties.Name="Efeito"/>
+
               </Grid>
               <Grid Grid.Row="1" ColumnDefinitions="45*,24,55*" Margin="0,10">
-                <StackPanel Spacing="8">
+                <TextBlock Name="AutoPalette" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <StackPanel Name="PalettePanel" Spacing="8">
                   <TextBlock Classes="kicker">PALETA</TextBlock>
-                  <Grid ColumnDefinitions="*,8,*">
-                    <Button Name="ColorA" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
-                    <Button Name="ColorB" Grid.Column="2" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
-                  </Grid>
+                  <Button Name="ColorA" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
                   <Border Name="GradientBar" Height="7" CornerRadius="4"/>
                   <UniformGrid Name="Swatches" Rows="1" Height="26"/>
                   <TextBlock Classes="muted" Name="PaletteHint" TextWrapping="Wrap"/>
                 </StackPanel>
                 <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,*,Auto,*">
                   <DockPanel><TextBlock Name="BrightnessText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="BrightTitle">Brilho geral</TextBlock></DockPanel>
-                  <Slider Name="BrightnessBar" Grid.Row="1" Maximum="100" SmallChange="1" AutomationProperties.Name="Brilho geral"/>
+                  <Slider Name="BrightnessBar" Grid.Row="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" AutomationProperties.Name="Brilho geral"/>
                   <DockPanel Name="SpeedGroup" Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Velocidade</TextBlock></DockPanel>
-                  <Slider Name="SpeedBar" Grid.Row="3" Minimum="0.25" Maximum="4" TickFrequency="0.25" IsSnapToTickEnabled="True" AutomationProperties.Name="Velocidade"/>
+                  <Slider Name="SpeedBar" Grid.Row="3" Minimum="1" Maximum="5" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Velocidade"/>
                   <DockPanel Name="AngleGroup" Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Direção da onda</TextBlock></DockPanel>
-                  <Slider Name="AngleBar" Grid.Row="5" Maximum="360" SmallChange="1" AutomationProperties.Name="Direção"/>
-                  <Button Name="Center" Grid.Row="4" Grid.RowSpan="2" Classes="slim" HorizontalAlignment="Stretch"/>
+                  <Slider Name="AngleBar" Grid.Row="5" Maximum="270" SmallChange="90" LargeChange="90" TickFrequency="90" IsSnapToTickEnabled="True" AutomationProperties.Name="Direção"/>
+
                   <TextBlock Name="FixedHint" Grid.Row="2" Grid.RowSpan="4" Classes="muted" TextWrapping="Wrap">A cor fixa fica acesa sem animação. Clique na cor para abrir o seletor RGB.</TextBlock>
                 </Grid>
               </Grid>
@@ -188,7 +186,7 @@
       <StackPanel Name="Chapters" Margin="32,22" MaxWidth="960" Spacing="12"/>
     </ScrollViewer>
     <DockPanel Grid.Row="2" Margin="26,0">
-      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.4.0"/>
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.5.0"/>
       <TextBlock Classes="muted" Name="Feedback" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>

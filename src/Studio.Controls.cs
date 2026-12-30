@@ -8,17 +8,18 @@ namespace Phobos;
 
 public partial class Studio
 {
-    static readonly string[] Labels = ["Onda", "Órbita", "Impacto", "Poeira", "Respiração", "Cor fixa"];
+    static readonly string[] Labels = ["Onda", "Órbita", "Impacto", "Poeira", "Respiração", "Cor fixa", "Ciclo", "Carga"];
     static readonly string[] Hints = [
         "Um gradiente percorre o teclado na direção escolhida.",
         "As cores giram em torno de uma tecla.",
         "Anéis de luz se expandem a partir de uma tecla.",
         "Duas cores se misturam em movimento irregular.",
         "Uma cor aumenta e diminui de intensidade.",
-        "Uma única cor, sem movimento."
+        "Selecione teclas ou regiões para personalizar.",
+        "O teclado inteiro muda de cor ao mesmo tempo.",
+        "Uma cor preenche o teclado de cada vez."
     ];
     readonly Dictionary<Effect,Button> tiles = [];
-    bool CanCenter => Active.Effect is Phobos.Effect.Órbita or Phobos.Effect.Impacto;
 
     static void Tip(Control c, string description)
     {
@@ -57,21 +58,19 @@ public partial class Studio
         Tip(ClearSelection,"Remover o contorno de seleção sem mudar as cores • Esc");
         Tip(ShowMask,"Selecionar as teclas e luzes que pertencem a esta camada");
         Tip(SetMask,"Substituir a área da camada ativa pela seleção atual");
-        Tip(BrightTitle,"Afeta a prévia de todas as teclas e da faixa LED.");
-        Tip(Effects,"Trocar o efeito da camada ativa sem mudar sua área");
+        Tip(BrightTitle,"Ajusta o brilho das teclas e da faixa LED.");
         Tip(OpacityBar,"Transparência da camada. Em 0%, aparece o que está embaixo.");
-        Tip(BrightnessBar,"Clarear ou escurecer o resultado final de todas as camadas da prévia");
-        Tip(SpeedBar,"Ajustar a velocidade desta animação. 1× é a velocidade normal.");
-        Tip(AngleBar,"Girar a direção da onda de 0 a 360 graus");
+        Tip(BrightnessBar,"Apagado ou níveis 1 a 5 do Mars");
+        Tip(SpeedBar,"Ajustar a velocidade desta animação. O nível 3 é o padrão.");
+        Tip(AngleBar,"Girar a direção da onda em quatro direções");
         Tip(TimeBar,"Arrastar para pausar e ver um instante específico");
         Tip(Loop,"Recomeçar ao completar 12 segundos");
-        Tip(ColorA,"Escolher a primeira cor pela colmeia, RGB ou HEX");
-        Tip(ColorB,"Escolher a segunda cor pela colmeia, RGB ou HEX");
+        Tip(ColorA,"Escolher a cor pelo espectro, RGB ou HEX");
         Tip(Play,"Pausar ou continuar a reprodução da prévia");
-        Tip(Board,"Clique ou arraste para selecionar teclas. Escolha uma cor ou um efeito para a seleção.");
+        Tip(Board,"Clique ou arraste para selecionar teclas. Escolha uma cor para a seleção.");
         Tip(DeviceState,"Presença USB no Windows. Use Testar para confirmar a comunicação HID.");
         HelpTab.Click += (_,_) => ToggleGuide();
-        Uniform.Click += async (_,_) => await Pick(false,true);
+        Uniform.Click += async (_,_) => await Pick(true);
         ModesTab.Click += (_,_) => ShowModes();
         Advanced.Click += (_,_) => {
             if (advanced) return;
@@ -79,13 +78,8 @@ public partial class Studio
             if (index >= BackgroundIndex) index = 0;
             Refresh();
         };
-        Center.Click += (_,_) => {
-            Board.ChoosingCenter = choosingCenter = !choosingCenter;
-            Feedback.Text = choosingCenter ? "Clique na tecla que será o centro do efeito. Esc cancela." : Help;
-            Center.Content = choosingCenter ? "Clique em uma tecla…" : CenterLabel();
-        };
-        string[] glyphs = ["\uE9D9","\uE72C","\uE81D","\uE8B1","\uE95E","\uE790"];
-        foreach (var i in new[]{5,0,1,2,3,4})
+        string[] glyphs = ["\uE9D9","","","","\uE95E","\uE790","\uE72C","\uE9F5"];
+        foreach (var i in new[]{5,0,4,6,7})
         {
             var tile = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(3),
                 VerticalAlignment = VerticalAlignment.Stretch, Padding = new Thickness(8,5),
@@ -98,7 +92,6 @@ public partial class Studio
         BuildGuide();
     }
 
-    string CenterLabel() => "Centro do efeito  ·  " + KeyCap.ById[Active.Origin].Label;
     static string Area(Layer l)
     {
         if (l.Mask.Length == KeyCap.All.Length) return "Tudo";
@@ -112,25 +105,32 @@ public partial class Studio
 
     void UpdateMode()
     {
-        if (choosingCenter) Feedback.Text = Help;
-        Board.ChoosingCenter = choosingCenter = false;
+        Groups.IsVisible = Board.Editable = Advanced.IsEnabled = FixedMode;
+        Board.IsHitTestVisible = Board.Focusable = FixedMode;
+        bool automatic = Active.Effect is Phobos.Effect.Onda or Phobos.Effect.Ciclo or Phobos.Effect.Carga;
+        PalettePanel.IsVisible = !automatic;
+        AutoPalette.IsVisible = automatic;
+        AutoPalette.Text = Active.Effect == Phobos.Effect.Carga ? "Paleta do Genesis • vermelho, magenta, verde, amarelo e azul." :
+            "O Mars escolhe as cores do arco-íris. A prévia é aproximada.";
+        Feedback.Text = FixedMode ? Help : "Modo nativo • volte a Cor fixa para editar teclas e regiões.";
         Basic.IsVisible = !advanced;
-        LayerPanel.IsVisible = Effects.IsVisible = advanced;
+        LayerPanel.IsVisible = advanced;
         LayerTools.IsVisible = advanced && BackgroundIndex > 0;
         bool empty = advanced && BackgroundIndex == 0 && draft == null;
         EmptyHint.IsVisible = empty || (draft != null && Full);
         Inspector.IsVisible = !EmptyHint.IsVisible;
-        EmptyHint.Text = empty ? "Selecione teclas e escolha uma cor ou efeito para criar a primeira camada sobre o fundo." :
+        EmptyHint.Text = empty ? "Selecione teclas e escolha uma cor para criar a primeira camada sobre o fundo." :
             "Limite de 16 camadas. Limpe a seleção e exclua uma camada antes de criar outra.";
         string target = draft != null ? "Seleção" : EditingLayer ? "Camada" : "Fundo";
         Scope.Text = $"{target}  ·  {Area(Active)}" + (!Active.Visible ? "  ·  oculta" : solo ? "  ·  isolada" : "");
+        if (!FixedMode) Scope.Text = "Modo nativo  ·  Teclado inteiro" + (BackgroundIndex > 0 ? "  ·  Camadas fixas em pausa" : "");
         if (empty) Scope.Text = "Nenhuma camada";
         BasicTitle.Text = draft != null ? $"Aplicar somente em {Area(Active)}" : EditingLayer ?
             $"Editar camada · {Area(Active)}" : "Modo de fundo • teclado inteiro";
-        TitleEffect.Text = draft != null ? "Só na seleção" : EditingLayer ? "Ajustes da camada" : "Cores do fundo";
-        TileHint.Text = draft != null ? "Escolha uma cor ou um efeito para criar a camada." : Hints[(int)Active.Effect];
+        TitleEffect.Text = draft != null ? "Só na seleção" : EditingLayer ? "Ajustes da camada" : FixedMode ? "Cores do fundo" : Labels[(int)Active.Effect] + "  ·  Modo nativo";
+        TileHint.Text = draft != null ? "Escolha uma cor para criar a camada." : Hints[(int)Active.Effect];
         SetIcon(ModesTab,"\uE790","Modos","Voltar à iluminação de fundo sem remover as camadas");
-        SetIcon(Advanced,"\uE81E",$"Camadas ({BackgroundIndex})","Editar efeitos sobre o modo de fundo");
+        SetIcon(Advanced,"\uE81E",$"Camadas ({BackgroundIndex})","Editar regiões no modo Cor fixa");
         foreach (var tab in new[] {ModesTab,Advanced})
         {
             bool selected = (tab == Advanced) == advanced;
@@ -143,11 +143,9 @@ public partial class Studio
         SpeedBar.IsVisible = SpeedGroup.IsVisible = Active.Effect != Phobos.Effect.Sólida;
         FixedHint.IsVisible = !SpeedBar.IsVisible;
         AngleGroup.IsVisible = AngleBar.IsVisible = Active.Effect == Phobos.Effect.Onda;
-        Center.IsVisible = CanCenter;
-        Center.Content = CenterLabel();
-        Tip(Center,"Clique aqui e depois na tecla em torno da qual a animação deve girar ou se expandir.");
         foreach (var (effect, tile) in tiles)
         {
+            tile.IsVisible = effect == Phobos.Effect.Sólida || (draft == null && !EditingLayer);
             tile.BorderBrush = Brush(Active.Effect == effect ? 0xff7848 : 0x30323d);
             tile.Background = Brush(Active.Effect == effect ? 0x422b26 : 0x23252f);
             tile.Foreground = Brush(Active.Effect == effect ? 0xffac89 : 0xe6e7ef);

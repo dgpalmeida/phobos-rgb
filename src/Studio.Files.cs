@@ -32,15 +32,15 @@ public partial class Studio
         return await dialog.ShowDialog<bool>(this);
     }
 
-    async Task Pick(bool b, bool uniform = false)
+    async Task Pick(bool uniform = false)
     {
-        var picker = new Palette(b ? Active.B : Active.A);
+        var picker = new Palette(Active.A);
         bool resume = playing;
         playing = false;
         Scene Draft(int rgb)
         {
             if (uniform) return Current.Uniform(rgb);
-            return WithEdit(b ? Active with { B = rgb } : Active with { A = rgb });
+            return WithEdit(Active with { A = rgb });
         }
         void Show(int rgb)
         {
@@ -53,13 +53,12 @@ public partial class Studio
         if (uniform && (Current.Layers.Length > 1 || Active.Mask.Length < KeyCap.All.Length))
             picker.Children.Add(new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                 Text = "Substitui a composição por uma cor em todas as teclas e na faixa LED. Ctrl+Z restaura a composição." });
-        bool ok = await Prompt(uniform ? "Cor fixa em tudo" : b ? "Escolher cor B" : "Escolher cor A",
+        bool ok = await Prompt(uniform ? "Cor fixa em tudo" : "Escolher cor",
             picker, uniform ? "Aplicar em tudo" : "Usar cor", () => picker.Valid);
         preview = null;
         playing = resume;
         if (ok)
         {
-            second = b;
             if (uniform)
             {
                 history.Change(Current.Uniform(picker.Value));
@@ -95,7 +94,7 @@ public partial class Studio
         SetIcon(ChooseFolder,"\uE838","","Escolher a pasta dos perfis. Arquivos antigos ficam onde estão.");
         SetIcon(ReloadProfiles,"\uE72C","","Atualizar a lista de perfis");
         SetIcon(Probe,"\uE839","Testar","Verificar o Mars e a soma da resposta sem gravar");
-        SetIcon(SendMars,"\uE7F8","Aplicar no Mars","Gravar as cores do instante atual na memória do teclado");
+        SetIcon(SendMars,"\uE7F8","Aplicar no Mars","Gravar a iluminação fixa ou o efeito nativo na memória do teclado");
         Probe.Click += async (_,_) => await Communicate(false);
         SendMars.Click += async (_,_) => await Communicate(true);
         ReloadProfiles.Click += (_,_) => Reload();
@@ -139,12 +138,16 @@ public partial class Studio
     {
         CommitName();
         var next = ProfileLibrary.Read(path);
+        next.ValidateModes();
+        var mode = next.Layers[^1];
+        next = next with { Brightness = next.Level()/5d, Layers = [..next.Layers.SkipLast(1),
+            mode with { Speed = Math.Pow(2,Scene.Rate(mode)-3), Angle = Scene.Direction(mode)*90 }] };
         if (Fingerprint() != saved && !await Prompt("Substituir o perfil atual?",
             new TextBlock { Text = "Há alterações que ainda não foram salvas." }, "Abrir perfil")) return;
         history.Change(next);
         if (Guide.IsVisible) ToggleGuide();
         seconds = next.Time;
-        playing = false;
+        playing = true;
         ShowModes();
         saved = Fingerprint();
         selectedFile = Path.GetDirectoryName(path) == library.Folder && path.EndsWith(ProfileLibrary.Suffix,StringComparison.OrdinalIgnoreCase)
@@ -192,7 +195,6 @@ public partial class Studio
         }
         CommitName();
         bool resume = playing;
-        bool native = false;
         busy = true;
         playing = false;
         UpdateDevice();
@@ -201,33 +203,20 @@ public partial class Studio
             var snapshot = Current with {Time=seconds};
             if (apply)
             {
-                bool animated = Current.Layers.Any(l=>l.Visible && l.Effect!=Phobos.Effect.Sólida);
-                var text = animated ? $"Será gravado um quadro fixo em {seconds:0.00} s, sem movimento." :
-                    "Serão gravadas as cores exibidas, incluindo a faixa LED.";
-                text += "\n\nA gravação substitui a iluminação e as predefinições de efeitos do Mars na memória Flash. Não desconecte o teclado. O arquivo do Genesis permanece intacto.";
-                var message = new TextBlock { Text=text,TextWrapping=Avalonia.Media.TextWrapping.Wrap };
-                var body = new StackPanel {Spacing=12,Children={message}};
-                if (MarsLighting.CanAnimate(snapshot))
-                {
-                    var layer = snapshot.Layers[0];
-                    var option = new CheckBox {Content = $"{layer.Effect} nativa (experimental)"};
-                    Tip(option,"Desmarcado grava uma imagem fixa. Marcado usa o efeito do próprio teclado.");
-                    option.IsCheckedChanged += (_,_) => {
-                        native = option.IsChecked == true;
-                        string description = layer.Effect == Phobos.Effect.Onda
-                            ? "Onda com as cores do teclado e direção aproximada."
-                            : "Respiração usando a cor A.";
-                        message.Text = native ? description + " Brilho e velocidade em cinco níveis. Este modo ainda não foi confirmado fisicamente." +
-                            text[text.IndexOf('\n')..] : text;
-                    };
-                    body.Children.Add(option);
-                }
+                snapshot.ValidateModes();
+                var mode = snapshot.Layers[^1].Effect;
+                var text = snapshot.Level() == 0 ? "Apagar todas as teclas e a faixa LED. Aplique novamente com brilho para reacender." :
+                    mode == Phobos.Effect.Sólida ? "Gravar as cores fixas das teclas e da faixa LED." :
+                    $"Gravar o efeito nativo {mode} no teclado inteiro. As camadas fixas ficam guardadas no perfil." +
+                    (mode == Phobos.Effect.Onda ? "" : " Efeito experimental neste Mars.");
+                text += "\n\nA gravação substitui a iluminação e as predefinições de efeitos do Mars na memória Flash. Não desconecte o teclado.";
+                var body = new StackPanel {Children={new TextBlock { Text=text,TextWrapping=Avalonia.Media.TextWrapping.Wrap }}};
                 if (!await Prompt("Aplicar no Mars?",body,"Gravar iluminação")) return;
             }
             IsEnabled = false;
             Feedback.Text = apply ? "Gravando iluminação • não desconecte o Mars" : "Verificando comunicação HID…";
-            await Task.Run(()=>MarsLighting.Run(apply ? snapshot : null,native));
-            Feedback.Text = apply ? (native ? "Transferência confirmada • confira a animação no teclado." : "Mars confirmou o quadro fixo • 960 bytes verificados.") :
+            await Task.Run(()=>MarsLighting.Run(apply ? snapshot : null));
+            Feedback.Text = apply ? "Mars confirmou a iluminação • 960 bytes verificados." :
                 "Mars respondeu • HID 0951:16C6 • versão 0100 • soma verificada.";
         }
         catch(Exception ex)

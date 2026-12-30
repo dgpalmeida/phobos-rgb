@@ -11,8 +11,7 @@ public sealed class Keyboard : Control
     public readonly int[] Colors = new int[144];
     public readonly HashSet<int> Selection = [];
     public event Action? Changed;
-    public event Action<int>? Origin;
-    public bool ChoosingCenter { get; set; }
+    public bool Editable { get; set; } = true;
     bool dragging, remove;
     public bool Dragging => dragging;
     int focus;
@@ -79,11 +78,7 @@ public sealed class Keyboard : Control
         base.OnPointerPressed(e);
         var i = At(e.GetPosition(this));
         if (i < 0) return;
-        if (ChoosingCenter || e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
-        {
-            Origin?.Invoke(KeyCap.All[i].Id);
-            return;
-        }
+        if (!Editable || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         Focus();
         remove = Selection.Contains(KeyCap.All[i].Id);
         dragging = true;
@@ -92,6 +87,7 @@ public sealed class Keyboard : Control
     }
     protected override void OnPointerMoved(PointerEventArgs e)
     {
+        if (!Editable) return;
         hover = At(e.GetPosition(this));
         if (dragging && hover >= 0) SelectAt(hover);
         InvalidateVisual();
@@ -107,9 +103,9 @@ public sealed class Keyboard : Control
     }
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (!Editable) return;
         if (e.Key is Key.Space or Key.Enter)
         {
-            if (ChoosingCenter) { Origin?.Invoke(KeyCap.All[focus].Id); e.Handled = true; return; }
             remove = Selection.Contains(KeyCap.All[focus].Id);
             SelectAt(focus);
         }

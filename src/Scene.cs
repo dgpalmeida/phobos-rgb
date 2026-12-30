@@ -15,7 +15,7 @@ public record KeyCap(int Id, string Label, double X, double Y, double W, double 
     }
 }
 
-public enum Effect { Onda, Órbita, Impacto, Poeira, Respiração, Sólida }
+public enum Effect { Onda, Órbita, Impacto, Poeira, Respiração, Sólida, Ciclo, Carga }
 public record Layer(Effect Effect, int A, int B, int[] Mask, double Opacity = 1,
     double Speed = 1, bool Visible = true, int Origin = 39, double Angle = 0)
 {
@@ -27,8 +27,20 @@ public record Scene(int Version, string Layout, string Name, Layer[] Layers, dou
 {
     public const double Duration = 12;
     public static Scene Default => new(1, "mars-us", "Horizonte", [
-        Layer.Create(Effect.Onda) with { A = 0xfc4482, B = 0x27deff, Angle = 15 }
+        Layer.Create(Effect.Sólida) with { A = 0xff6000 }
     ]);
+
+    public int Level() => Brightness == 0 ? 0 : Math.Clamp((int)Math.Round(Brightness*5, MidpointRounding.AwayFromZero),1,5);
+    public static int Rate(Layer l) => Math.Clamp(3 + (int)Math.Round(Math.Log2(l.Speed)),1,5);
+    public static int Direction(Layer l) => (int)Math.Round(l.Angle / 90) % 4;
+    public void ValidateModes()
+    {
+        var mode = Layers[^1];
+        if (mode.Effect is not (Effect.Sólida or Effect.Onda or Effect.Respiração or Effect.Ciclo or Effect.Carga)
+            || !mode.Visible || mode.Opacity != 1 || mode.Mask.Length != KeyCap.All.Length
+            || Layers.SkipLast(1).Any(l => l.Effect != Effect.Sólida))
+            throw new InvalidDataException("Perfil com efeito incompatível ou animação por região. Arquivo preservado.");
+    }
 
     public Scene Uniform(int rgb) => this with {
         Layers = [Layer.Create(Effect.Sólida) with { A = rgb }],

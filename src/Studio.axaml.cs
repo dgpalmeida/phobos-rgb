@@ -26,9 +26,10 @@ public partial class Studio : Window
     bool Full => BackgroundIndex >= 16;
     bool EditingLayer => draft == null && index < BackgroundIndex;
     int index;
-    bool advanced, choosingCenter;
+    bool advanced;
+    bool FixedMode => Current.Layers[^1].Effect == Phobos.Effect.Sólida;
     Scene? preview;
-    bool updating, solo, second, playing = true;
+    bool updating, solo, playing = true;
     double seconds;
     Slider? adjusting;
     string saved = "";
@@ -42,12 +43,6 @@ public partial class Studio : Window
         InitializeComponent();
         SetupControls();
         SetupLibrary();
-        Effects.ItemsSource = Labels;
-        Effects.SelectionChanged += (_,_) => {
-            if (updating || Effects.SelectedIndex < 0) return;
-            second = false;
-            SetEffect((Effect)Effects.SelectedIndex);
-        };
         AllKeys.Click += (_,_) => Select(KeyCap.All.Select(k => k.Id));
         Wasd.Click += (_,_) => Select([39,56,57,58]);
         Arrows.Click += (_,_) => Select([99,100,101,102]);
@@ -55,12 +50,6 @@ public partial class Studio : Window
         Strip.Click += (_,_) => Select(Enumerable.Range(129,15));
         ClearSelection.Click += (_,_) => Select([]);
         Board.Changed += SelectionChanged;
-        Board.Origin += id => {
-            if (!CanCenter) { Feedback.Text = "O centro está disponível em Órbita e Impacto."; return; }
-            choosingCenter = Board.ChoosingCenter = false;
-            Change(Active with {Origin = id});
-            Feedback.Text = "Centro do efeito • " + KeyCap.ById[id].Label;
-        };
         SetMask.Click += (_,_) => {
             if (index >= BackgroundIndex || Board.Selection.Count == 0) return;
             draft = null;
@@ -70,7 +59,7 @@ public partial class Studio : Window
         ShowMask.Click += (_,_) => Select(Active.Mask);
         Add.Click += (_,_) => {
             if (Full) return;
-            var next = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Count > 0 ? Board.Selection : null) with { A = 0xff7848 };
+            var next = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Count > 0 ? Board.Selection : null) with { A = 0xff6000 };
             index = 0;
             advanced = true;
             solo = false;
@@ -103,11 +92,10 @@ public partial class Studio : Window
         };
         Bind(BrightnessBar, _ => Active);
         Bind(OpacityBar, v => Active with { Opacity = Math.Round(v)/100 });
-        Bind(SpeedBar, v => Active with { Speed = v });
+        Bind(SpeedBar, v => Active with { Speed = Math.Pow(2,v-3) });
         Bind(AngleBar, v => Active with { Angle = Math.Round(v) });
-        ColorA.Click += async (_,_) => await Pick(false);
-        ColorB.Click += async (_,_) => await Pick(true);
-        foreach (int rgb in new[] { 0xff444b, 0xff8540, 0xffd84d, 0x4ae48f, 0x22e2fc, 0x4376ff, 0x9456ff, 0xfd45bf, 0xffffff, 0x000000 })
+        ColorA.Click += async (_,_) => await Pick();
+        foreach (int rgb in new[] { 0xff0000, 0xff6000, 0xffff00, 0x00ff00, 0x00ffff, 0x0000ff, 0x8000ff, 0xff00ff, 0xffffff, 0x000000 })
         {
             var b = new Button { Background = Brush(rgb), CornerRadius = new CornerRadius(5),
                 Margin = new Thickness(0,0,3,0), Padding = new Thickness(0), MinWidth = 0,
@@ -153,7 +141,7 @@ public partial class Studio : Window
         slider.ValueChanged += (_,_) => {
             if (updating) return;
             var layer = update(slider.Value);
-            var brightness = slider == BrightnessBar ? Math.Round(slider.Value)/100 : Current.Brightness;
+            var brightness = slider == BrightnessBar ? Math.Round(slider.Value)/5 : Current.Brightness;
             if (Active == layer && brightness == Current.Brightness) return;
             if (slider != BrightnessBar && draft != null) { Change(layer); return; }
             var next = slider == BrightnessBar ? Current with { Brightness = brightness } : WithEdit(layer);
@@ -188,7 +176,7 @@ public partial class Studio : Window
 
     void ShowModes()
     {
-        advanced = solo = second = false;
+        advanced = solo = false;
         ResetSelection();
         index = BackgroundIndex;
         Refresh();
@@ -202,10 +190,10 @@ public partial class Studio : Window
         Board.InvalidateVisual();
         if (Board.Dragging) return;
         if (n == 0) { ShowModes(); return; }
-        solo = second = false;
-        draft = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Order()) with { A = 0xff7848 };
+        solo = false;
+        draft = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Order()) with { A = 0xff6000 };
         Feedback.Text = Full ? "Limite de 16 camadas. Remova uma camada para criar outra." :
-            "Escolha uma cor ou um efeito para esta seleção. Limpar volta ao modo de fundo.";
+            "Escolha uma cor para esta seleção. Limpar volta ao modo de fundo.";
         Refresh();
     }
 
@@ -219,7 +207,13 @@ public partial class Studio : Window
     }
     void SetEffect(Effect effect)
     {
-        second = false;
+        if (draft != null || EditingLayer)
+        {
+            if (effect == Phobos.Effect.Sólida) Change(Active);
+            return;
+        }
+        if (effect != Phobos.Effect.Sólida) playing = true;
+        ResetSelection();
         Change(Active with { Effect = effect });
     }
     void Apply(Layer[] layers)
@@ -276,9 +270,9 @@ public partial class Studio : Window
             label.Children.Add(new TextBlock { Text = Area(l), FontSize = 11, Foreground = Brush(0xb5b6c3), VerticalAlignment = VerticalAlignment.Center });
             var button = new Button { Content = label, Height = 40, Padding = new Thickness(10,0),
                 Background = Brush(i==index && draft == null ? 0x422b26 : 0x23252f),
-                BorderBrush = Brush(i==index && draft == null ? 0xff7848 : 0x292c36), BorderThickness = new Thickness(1),
+                BorderBrush = Brush(i==index && draft == null ? 0xff6000 : 0x292c36), BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
-            button.Click += (_,_) => { ResetSelection(); index = row; second = false; Refresh(); };
+            button.Click += (_,_) => { ResetSelection(); index = row; Refresh(); };
             Tip(button, "Editar " + Labels[(int)l.Effect] + " • " + Area(l));
             line.Children.Add(button);
             var toggle = new Button { Width = 35, Height = 36, Padding = new Thickness(0), Margin = new Thickness(5,0,0,0) };
@@ -299,24 +293,15 @@ public partial class Studio : Window
         ShowMask.IsEnabled = EditingLayer;
         SetMask.IsEnabled = index < BackgroundIndex && Board.Selection.Count > 0;
         Solo.Foreground = Brush(solo ? 0xff814f : 0xe3e4ec);
-        Effects.SelectedIndex = (int)Active.Effect;
-        BrightnessBar.Value = Current.Brightness * 100;
+        BrightnessBar.Value = Current.Level();
         OpacityBar.Value = Active.Opacity * 100;
-        SpeedBar.Value = Active.Speed;
-        AngleBar.Value = Active.Angle;
+        SpeedBar.Value = Scene.Rate(Active);
+        AngleBar.Value = Scene.Direction(Active)*90;
         SpeedBar.IsEnabled = Active.Effect != Phobos.Effect.Sólida;
         AngleBar.IsEnabled = Active.Effect == Phobos.Effect.Onda;
-        ColorB.IsVisible = ColorB.IsEnabled = Active.Effect is not (Phobos.Effect.Sólida or Phobos.Effect.Respiração);
-        Grid.SetColumnSpan(ColorA, ColorB.IsVisible ? 1 : 3);
-        if (!ColorB.IsEnabled) second = false;
-        ColorButton(ColorA, Active.A, !second);
-        ColorButton(ColorB, Active.B, second);
-        PaletteHint.Text = "Clique no código para editar RGB e HEX." + (ColorB.IsEnabled ? (second ? " Amostras → B" : " Amostras → A") : "");
-        GradientBar.Background = new LinearGradientBrush {
-            StartPoint = new RelativePoint(0,0,RelativeUnit.Relative), EndPoint = new RelativePoint(1,0,RelativeUnit.Relative),
-            GradientStops = [new GradientStop(Brush(Active.A).Color,0), new GradientStop(Brush(ColorB.IsEnabled ? Active.B : Active.A).Color,1)]
-        };
-
+        ColorButton(ColorA, Active.A);
+        PaletteHint.Text = "Clique no código para editar RGB e HEX.";
+        GradientBar.Background = Brush(Active.A);
         Values();
         updating = false;
         Draw();
@@ -324,21 +309,21 @@ public partial class Studio : Window
     void Values()
     {
         OpacityText.Text = $"Opacidade  {Active.Opacity:P0}";
-        BrightnessText.Text = $"{Current.Brightness:P0}";
-        SpeedText.Text = $"{Active.Speed:0.##}×";
-        AngleText.Text = $"{Active.Angle:0}°";
+        BrightnessText.Text = Current.Level() == 0 ? "Apagado" : $"{Current.Level()} / 5";
+        SpeedText.Text = $"{Scene.Rate(Active)} / 5";
+        AngleText.Text = new[] {"→ Direita", "↓ Baixo", "← Esquerda", "↑ Cima"}[Scene.Direction(Active)];
         Undo.IsEnabled = history.CanUndo;
         Redo.IsEnabled = history.CanRedo;
     }
-    void ColorButton(Button b, int rgb, bool current)
+    void ColorButton(Button b, int rgb)
     {
         b.Background = Brush(rgb);
-        b.Content = (ColorB.IsEnabled ? (b == ColorA ? "A  " : "B  ") : "") + $"#{rgb:X6}";
+        b.Content = $"#{rgb:X6}";
         b.Foreground = Brush((rgb >> 16)*.299 + ((rgb >> 8)&255)*.587 + (rgb&255)*.114 > 145 ? 0x101114 : 0xffffff);
-        b.BorderThickness = new Thickness(current ? 2 : 0);
+        b.BorderThickness = new Thickness(2);
         b.BorderBrush = Brushes.White;
     }
-    void SetColor(int rgb) => Change(second ? Active with {B=rgb} : Active with {A=rgb});
+    void SetColor(int rgb) => Change(Active with {A=rgb});
     void TogglePlay()
     {
         if (!playing && seconds >= Scene.Duration) seconds = 0;

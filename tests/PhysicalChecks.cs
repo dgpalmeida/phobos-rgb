@@ -39,7 +39,7 @@ internal static class PhysicalChecks
     }
     public static void Run(Action<bool,string> check)
     {
-        var scene = Scene.Default;
+        var scene = Scene.Default with { Layers=[Layer.Create(Effect.Onda)] };
         var link = new SimulatedMars();
         MarsLighting.Transfer(link,null);
         check(link.Sent.Count==2 && link.Sent[0][1]==5 && link.Sent[1][1]==2, "consulta sem gravação de perfil");
@@ -57,10 +57,29 @@ internal static class PhysicalChecks
             try { MarsLighting.Transfer(pair.Item1,scene); } catch(IOException){ failed=true; }
             check(failed && pair.Item1.Sent.Count==pair.Item2,"abortar sem repetição no envio " + pair.Item2);
         }
-        var wave = MarsLighting.Encode(scene,true);
-        var breath = MarsLighting.Encode(scene with {Layers=[Layer.Create(Effect.Respiração)]},true);
+        var wave = MarsLighting.Encode(scene);
+        var breath = MarsLighting.Encode(scene with {Layers=[Layer.Create(Effect.Respiração)]});
         check(wave[896]==5 && breath[896]==1 && breath[1]==0x72 && breath[2]==0x45 && breath[3]==0xff, "seletor nativo experimental simulado");
-        check(!MarsLighting.CanAnimate(scene with {Layers=[..scene.Layers, ..scene.Layers]}) && !MarsLighting.CanAnimate(fixedScene), "bloqueio de animação incompatível");
+        foreach (var (effect,selector,slot) in new[]{(Effect.Onda,5,192),(Effect.Respiração,1,0),(Effect.Ciclo,3,64),(Effect.Carga,8,256)})
+        {
+            var profile = scene with {Layers=[fixedScene.Layers[0] with {Mask=[39]},Layer.Create(effect) with { Speed=2 }], Brightness=.4};
+            var encoded = MarsLighting.Encode(profile);
+            check(encoded[896]==selector && encoded[slot+62]==2 && encoded[slot+63]==4 &&
+                MarsLighting.Encode(profile with {Time=4}).SequenceEqual(encoded), "modo nativo independente do tempo • "+effect);
+        }
+        foreach(var bad in new[] {Layer.Create(Effect.Impacto),Layer.Create(Effect.Poeira),Layer.Create(Effect.Órbita),Layer.Create(Effect.Onda,[39])})
+        {
+            var mock = new SimulatedMars();
+            try { MarsLighting.Transfer(mock,scene with {Layers=[bad]}); } catch(InvalidDataException) {}
+            check(mock.Sent.Count==0,"recusa antes da comunicação • "+bad.Effect);
+        }
+        for (int i=1;i<=5;i++)
+        {
+            var frame = MarsLighting.Encode(fixedScene with {Brightness=i/5d});
+            check(frame[897]==i && frame[325]==0x12,"brilho separado do RGB • "+i);
+        }
+        var off = MarsLighting.Encode(scene with {Brightness=0});
+        check(off[896]==128 && KeyCap.All.All(k=>off.AsSpan(321+4*MarsLighting.Slot(k.Id),3).SequenceEqual(new byte[3])),"apagado");
 
         var temp = Directory.CreateTempSubdirectory("phobos-check-");
         try

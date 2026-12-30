@@ -49,7 +49,7 @@ internal static class Checks
         }
         Check(Reject(s with { Version = 2 }) && Reject(s with { Layers=[] }) &&
             Reject(s with { Layers=[top with {Mask=[144]}] }) && Reject(s with { Layers=[top with {Mask=[1,1]}] }) &&
-            Reject(s with { Layers=[top with {Speed=0}] }) && Reject(s with { Layers=[top with {Effect=(Effect)7}] }), "rejeição de perfis incompatíveis");
+            Reject(s with { Layers=[top with {Speed=0}] }) && Reject(s with { Layers=[top with {Effect=(Effect)99}] }), "rejeição de perfis incompatíveis");
         var fixedScene = s.Uniform(0x804020);
         Check(KeyCap.All.All(k=>Render(fixedScene,1)[k.Id] == 0x804020), "cor fixa em todas as teclas e LEDs");
         var dimmed = fixedScene with {Brightness=.5};
@@ -103,8 +103,8 @@ internal static class Checks
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Paint();
         Click("ClearSelection");
-        Check(board.Colors[1] == 0xff444b && keys.Where(k=>k.Id!=1).All(k=>board.Colors[k.Id]==before[k.Id]),
-            "pintar Esc preserva a onda nas demais teclas");
+        Check(board.Colors[1] == 0xff0000 && keys.Where(k=>k.Id!=1).All(k=>board.Colors[k.Id]==before[k.Id]),
+            "pintar Esc preserva a cor nas demais teclas");
         Check(window.FindControl<Border>("Basic")!.IsVisible, "limpar volta aos modos");
         Click("Undo");
         var timeline = window.FindControl<Slider>("TimeBar")!;
@@ -116,22 +116,17 @@ internal static class Checks
         Click("ClearSelection");
         timeline.Value = .67;
         var wave = Render(Scene.Default,.67);
-        Check(keys.All(k => board.Colors[k.Id] == (top.Mask.Contains(k.Id) ? 0xff444b : wave[k.Id])),
-            "WASD fixo e Onda em movimento nas demais posições");
+        Check(keys.All(k => board.Colors[k.Id] == (top.Mask.Contains(k.Id) ? 0xff0000 : wave[k.Id])),
+            "WASD fixo sobre o fundo");
         Click("Advanced");
         Check(window.FindControl<StackPanel>("LayerList")!.Children.Count == 1, "fundo fora da lista de camadas");
         Click("ModesTab");
-        EffectTile(2);
-        Check(board.Colors[39] == 0xff444b && board.Colors[19] != wave[19],"trocar o fundo preserva a sobreposição");
+        EffectTile(1);
+        Check(!board.Editable && !window.FindControl<StackPanel>("Groups")!.IsVisible && board.Colors[39]!=0xff0000,"onda sem camadas ou seleção");
+        EffectTile(0);
+        Check(board.Colors[39]==0xff0000,"voltar à cor fixa recupera camadas");
         Click("Undo");
         Click("Undo");
-        Click("Wasd");
-        EffectTile(5);
-        Click("ClearSelection");
-        var breathing = board.Colors[39];
-        timeline.Value = 1.4;
-        Check(board.Colors[39] != breathing && board.Colors[19] == Render(Scene.Default,1.4)[19],
-            "Respiração sobre Onda com tempos independentes");
         Click("Undo");
         timeline.Value = 0;
         int original = board.Colors[39];
@@ -142,22 +137,18 @@ internal static class Checks
         window.UpdateLayout();
         bmp.Render(window);
         bmp.Save(Path.ChangeExtension(args[1],"layers.png"));
-        Check(board.Selection.Count == 0 && board.Colors[39] == 0xff7848,"pintura de camada");
+        Check(board.Selection.Count == 0 && board.Colors[39] == 0xff6000,"pintura de camada");
         Click("Undo");
         Check(board.Colors[39] == original, "desfazer pintura");
         Click("Redo");
         Click("Undo");
-        var combo = window.FindControl<ComboBox>("Effects")!;
-        combo.SelectedIndex = (int)Effect.Impacto;
         var speed = window.FindControl<Slider>("SpeedBar")!;
-        Check(speed.IsEnabled, "troca do efeito");
-        speed.Value = 1.5;
-        var opacity = window.FindControl<Slider>("OpacityBar")!;
-        opacity.Value = 0;
-        Check(board.Colors[39] != original,"transparência ao vivo");
+        EffectTile(1);
+        Check(speed.IsEnabled && !window.FindControl<StackPanel>("PalettePanel")!.IsVisible,"onda nativa sem paleta editável");
+        speed.Value = 4;
         Click("Undo");
         Click("Undo");
-        Click("Undo");
+        Check(SpectrumPicker.Rgb(60,1,.5)==0xffff00,"amarelo puro");
         Check(board.Colors[39] == original && !window.FindControl<Button>("Undo")!.IsEnabled,"histórico da interface");
         var picker = new Palette(0xff7848);
         var host = new Window { Content = picker, Width = 420, Height = 460 };
@@ -192,25 +183,27 @@ internal static class Checks
         var colorBody = (StackPanel)colorDialog.Content!;
         ((Palette)colorBody.Children[1]).Set(0x14f2ae);
         Check(keys.All(k=>board.Colors[k.Id] == (top.Mask.Contains(k.Id) ? 0x14f2ae : before[k.Id])),
-            "prévia da colmeia limitada à seleção");
+            "prévia do espectro limitada à seleção");
         colorDialog.Close(false);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         Check(board.Colors.SequenceEqual(before),"cancelar o seletor não altera o fundo");
         Click("Advanced");
         Click("Add");
         Uniform(false);
-        Check(board.Colors[39]==0xff7848,"cancelar recupera as camadas");
+        Check(board.Colors[39]==0xff6000,"cancelar recupera as camadas");
         Uniform(true);
         Check(keys.All(k => board.Colors[k.Id] == 0x49a1fa) && !speed.IsVisible,"aplicar em tudo sem velocidade");
         Click("Undo");
-        Check(board.Colors[39]==0xff7848,"desfazer cor fixa restaura WASD");
+        Check(board.Colors[39]==0xff6000,"desfazer cor fixa restaura WASD");
         Click("Undo");
+        EffectTile(1);
         Click("SendMars");
         var confirm = window.OwnedWindows.Single();
         var options = (StackPanel)((StackPanel)confirm.Content!).Children[1];
-        Check(options.Children.OfType<CheckBox>().Single().IsChecked==false,"modo experimental desmarcado");
+        Check(options.Children.OfType<TextBlock>().Single().Text!.Contains("nativo Onda"),"onda automática");
         confirm.Close(false);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Click("Undo");
         var profiles = window.FindControl<ComboBox>("Profiles")!;
         profiles.SelectedIndex = 0;
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
