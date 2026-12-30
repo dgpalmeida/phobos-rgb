@@ -1,0 +1,56 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and test
+        run: |
+          dotnet restore src/Phobos.csproj --locked-mode
+          if ($LASTEXITCODE) { exit 1 }
+          dotnet run --project tests/Checks.csproj -c Release
+  release:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build Windows x64 installer
+        run: |
+          $version = ([xml](Get-Content src/Phobos.csproj -Raw)).Project.PropertyGroup.Version
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -or "v$version" -cne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+          dotnet publish src/Phobos.csproj -c Release -r win-x64 --self-contained true -o out/app -p:DebugType=None
+          if ($LASTEXITCODE) { exit 1 }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          & $compiler "/DVersion=$version" packaging/windows.iss
+          if ($LASTEXITCODE) { exit 1 }
+          .\packaging\verify.ps1
+      - name: Publish verified setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Set-Location dist
+          $file = 'Phobos-RGB-Setup-win-x64.exe'
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash
+          "$hash  $file" | Set-Content SHA256SUMS.txt -Encoding ascii
+          gh release create "$env:GITHUB_REF_NAME" $file SHA256SUMS.txt --verify-tag --title "Phobos RGB $env:GITHUB_REF_NAME" --notes-file ../docs/release.md
