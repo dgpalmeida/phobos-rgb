@@ -72,13 +72,16 @@
         <Grid ColumnDefinitions="Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="12">
             <TextBlock FontSize="21" FontWeight="SemiBold">HyperX Mars RGB</TextBlock>
-            <Border Background="#25262E" CornerRadius="5" Padding="9,3"><TextBlock Classes="muted">US · 104 teclas</TextBlock></Border>
+            <ComboBox Name="Profiles" Width="185" FontSize="13" PlaceholderText="Perfis salvos" CornerRadius="6" VerticalAlignment="Center"/>
+            <Button Name="ChooseFolder" Classes="slim" Padding="8"/>
+            <Button Name="ReloadProfiles" Classes="flat"/>
           </StackPanel>
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="9">
             <Ellipse Name="StatusDot" Width="7" Height="7" Fill="#868997"/>
             <TextBlock Classes="muted" Name="DeviceState"/>
             <Border Width="1" Height="16" Background="#393B47" Margin="6,0"/>
-            <TextBlock Foreground="#FF976A" FontWeight="SemiBold" FontSize="12" ToolTip.Tip="Nenhuma configuração é enviada ao teclado.">Prévia local</TextBlock>
+            <Button Name="Probe" Classes="slim">Testar</Button>
+            <Button Name="SendMars" Classes="primary">Aplicar no Mars</Button>
           </StackPanel>
         </Grid>
         <Border Classes="panel" ClipToBounds="True">
@@ -185,7 +188,7 @@
       <StackPanel Name="Chapters" Margin="32,22" MaxWidth="960" Spacing="12"/>
     </ScrollViewer>
     <DockPanel Grid.Row="2" Margin="26,0">
-      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.3.0"/>
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.4.0"/>
       <TextBlock Classes="muted" Name="Feedback" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>

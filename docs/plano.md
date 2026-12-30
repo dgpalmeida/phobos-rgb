@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-A versão 0.3.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
+A versão 0.4.0 inclui perfis em pasta configurável, consulta HID e gravação de iluminação fixa em um Mars 0951:16C6 revisão 0100. O primeiro teste gravou uma cena com fundo e faixa azuis e WASD laranja. A soma da transferência e o resultado visual foram confirmados. A recuperação após reconexão, os efeitos nativos e o controle contínuo ainda exigem testes.
 
 ## Marcos e critérios de entrega
 
@@ -17,12 +17,14 @@ A versão 0.3.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do mar
 
 C# com .NET 10 e Avalonia. O motor recebe o tempo explicitamente e mantém a geometria separada da numeração física.
 
-| Caminho previsto | Responsabilidade |
+| Caminho | Responsabilidade |
 |---|---|
 | `src/Studio* e src/Keyboard.cs` | Seleção, histórico, controles e prévia |
 | `src/Engine.cs` | Transformar cena, geometria e instante em cores por elemento |
 | `src/Scene.cs` | Validar perfis e manter o histórico |
-| `src/Mars.cs` | Consultar a presença do VID/PID no Windows |
+| `src/ProfileLibrary.cs` | Armazenamento local e escolha da pasta de perfis |
+| `src/Mars.cs`, `src/MarsHid.cs` | Presença no Windows e transporte por relatórios HID |
+| `src/MarsLighting.cs` | Identificação, montagem dos blocos RGB e verificação da transferência |
 | `tests/` | Cenas de referência, tempo controlado e teste de interface |
 
 O editor mostra a mesma saída calculada pelo motor para qualquer destino. Realces de seleção pertencem à interface e ficam fora do perfil. Os efeitos recebem coordenadas visuais e identificadores estáveis. Apenas o módulo do teclado conhece endereços físicos.
@@ -39,7 +41,7 @@ Atualização de firmware, macros, captura global de teclas, plugins executávei
 
 ## Teste físico pendente · Onda e camadas simultâneas
 
-A prévia local passou nos testes de composição. A capacidade do HyperX Mars RGB físico permanece desconhecida. Só executar em hardware depois de confirmar um caminho de controle seguro e recuperar a configuração original. Não simular animação com gravações contínuas de perfil em Flash.
+A prévia local passou nos testes de composição. A capacidade do HyperX Mars RGB de misturar animações permanece desconhecida. O quadro estático já foi validado com dois grupos de cores. Testar separadamente a Onda e a Respiração nativas antes de investigar a combinação de efeitos. Não simular animação com gravações contínuas de perfil em Flash.
 
 | Ensaio | Resultado esperado no teclado |
 |---|---|

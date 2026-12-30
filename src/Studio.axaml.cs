@@ -34,10 +34,14 @@ public partial class Studio : Window
     string saved = "";
     const string Help = "Clique em uma cor para editar • Selecione teclas para personalizar uma área • F1 abre a ajuda";
 
-    public Studio()
+    public Studio() : this(new ProfileLibrary()) { }
+
+    internal Studio(ProfileLibrary profiles)
     {
+        library = profiles;
         InitializeComponent();
         SetupControls();
+        SetupLibrary();
         Effects.ItemsSource = Labels;
         Effects.SelectionChanged += (_,_) => {
             if (updating || Effects.SelectedIndex < 0) return;
@@ -138,6 +142,7 @@ public partial class Studio : Window
     {
         bool? present = Mars.Present();
         DeviceState.Text = present switch { true => "Mars detectado", false => "Desconectado", null => "Detecção indisponível" };
+        Probe.IsEnabled = SendMars.IsEnabled = !busy && present == true;
         StatusDot.Fill = Brush(present == true ? 0x53dcaa : 0x898c9a);
     }
     void Bind(Slider slider, Func<double,Layer> update)

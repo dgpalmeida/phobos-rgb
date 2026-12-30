@@ -20,7 +20,7 @@ public partial class Studio
     void BuildGuide()
     {
         Chapters.Children.Add(new TextBlock { Text = "Guia do Phobos RGB", FontSize = 26, FontWeight = FontWeight.Bold });
-        Chapters.Children.Add(new TextBlock { Text = "O Mars pode estar conectado. Nesta versão, os efeitos e o brilho mudam somente na prévia.",
+        Chapters.Children.Add(new TextBlock { Text = "A edição é local. Só Aplicar no Mars e a confirmação de gravação alteram a iluminação física.",
             Foreground = Brush(0xff996e), TextWrapping = TextWrapping.Wrap });
         void Chapter(string title, params string[] lines)
         {
@@ -51,7 +51,14 @@ public partial class Studio
         Chapter("06   Reproduzir e salvar",
             "Arraste a linha do tempo para pausar. O botão circular volta ao início e Repetir reinicia a prévia a cada 12 segundos. Em cenas fixas, a linha do tempo fica escondida.",
             "Clique no nome do perfil para renomeá-lo. Salvar perfil cria um JSON no computador. Abrir recupera a cena pausada, incluindo brilho e instante. O modo Isolar e a seleção temporária não são salvos.");
-        Chapter("07   Atalhos e soluções rápidas",
+        Chapter("07   Biblioteca de perfis",
+            "Dê um nome na barra superior e use Salvar perfil. A pasta inicial é Documentos / Phobos RGB / Perfis. Para salvar uma cópia, mude o nome. A lista ao lado do teclado carrega um perfil na prévia sem gravar na memória física.",
+            "O botão de pasta troca a biblioteca e mantém os arquivos antigos no lugar. Use Abrir para importar um JSON e depois Salvar perfil para adicioná-lo à lista. O botão circular atualiza os arquivos .phobos.json.");
+        Chapter("08   Aplicar no teclado físico",
+            "Feche o HyperX Genesis antes de testar. Testar consulta a identidade do Mars e confere a resposta. Aplicar no Mars congela a prévia para confirmação. A gravação substitui a iluminação personalizada e as predefinições de efeitos na memória Flash. Não desconecte o teclado até a confirmação.",
+            "O padrão é gravar as cores atuais de todas as camadas em uma imagem fixa. Para Onda ou Respiração em tela inteira, sem sobreposições e com brilho acima de zero, a confirmação oferece o modo nativo experimental. A Onda usa a paleta do próprio Mars e a Respiração usa a primeira cor. Velocidade, brilho e direção podem diferir da prévia.",
+            "Ctrl+Z só afeta o editor. Para recuperar uma iluminação, abra o perfil salvo e aplique novamente. Em caso de falha, confira a conexão e use Testar antes de decidir sobre outra gravação.");
+        Chapter("09   Atalhos e soluções rápidas",
             "Ctrl+S salva • Ctrl+O abre • Ctrl+Z desfaz • Ctrl+Y refaz • Esc limpa a seleção • F1 alterna a ajuda. Com foco no teclado virtual, use as setas e a barra de espaço para selecionar.",
             "Se uma mudança não aparecer, confira o brilho, o olho da camada, a opacidade e se existe outra camada por cima. Para sair de Isolar, clique em Voltar. Se o efeito estiver parado, clique em reproduzir.");
     }

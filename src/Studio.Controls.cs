@@ -40,7 +40,7 @@ public partial class Studio
     {
         SetIcon(HelpTab,"\uE897","Ajuda","Guia do editor • F1");
         SetIcon(Uniform,"\uE790","Cor fixa em tudo","Escolher uma cor para as 104 teclas e toda a faixa LED");
-        SetIcon(OpenFile,"\uE8E5","Abrir","Abrir um perfil salvo no computador • Ctrl+O");
+        SetIcon(OpenFile,"\uE8E5","Abrir","Abrir JSON de qualquer pasta. Salve para incluir na lista • Ctrl+O");
         SetIcon(Undo,"\uE7A7","","Desfazer a última alteração • Ctrl+Z");
         SetIcon(Redo,"\uE7A6","","Refazer a última alteração • Ctrl+Y");
         SetIcon(Add,"\uE710","Nova","Nova camada na seleção. Sem seleção, cobre o teclado inteiro.");
@@ -48,7 +48,7 @@ public partial class Studio
         SetIcon(Raise,"\uE74A","","Subir na lista, sobrepondo outras camadas");
         SetIcon(Lower,"\uE74B","","Descer na lista, ficando atrás de outras camadas");
         SetIcon(Restart,"\uE72C","","Voltar ao início da animação");
-        Tip(SaveFile,"Salvar o perfil e o instante da prévia em arquivo JSON • Ctrl+S");
+        Tip(SaveFile,"Salvar perfil e instante na pasta de perfis • Ctrl+S");
         Tip(AllKeys,"Selecionar as 104 teclas e os 15 segmentos de luz");
         Tip(Wasd,"Selecionar as quatro teclas W, A, S e D");
         Tip(Arrows,"Selecionar as quatro setas");
@@ -69,7 +69,7 @@ public partial class Studio
         Tip(ColorB,"Escolher a segunda cor pela colmeia, RGB ou HEX");
         Tip(Play,"Pausar ou continuar a reprodução da prévia");
         Tip(Board,"Clique ou arraste para selecionar teclas. Escolha uma cor ou um efeito para a seleção.");
-        Tip(DeviceState,"O Windows informa a presença do Mars. As mudanças aparecem somente na tela.");
+        Tip(DeviceState,"Presença USB no Windows. Use Testar para confirmar a comunicação HID.");
         HelpTab.Click += (_,_) => ToggleGuide();
         Uniform.Click += async (_,_) => await Pick(false,true);
         ModesTab.Click += (_,_) => ShowModes();

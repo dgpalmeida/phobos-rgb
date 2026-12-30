@@ -66,9 +66,25 @@ internal static class Checks
         h.Redo();
         Check(h.Current.Name == "C","refazer");
         Check(Mars.IsMars(@"USB\VID_0951&PID_16C6\abc") && !Mars.IsMars(@"USB\VID_0951&PID_16C60\abc"),"identificação USB exata");
+        Check(keys.Select(k=>MarsLighting.Slot(k.Id)).Distinct().Count()==119,"endereços de iluminação únicos");
+        Check(MarsLighting.Encode(fixedScene).Length==960,"tamanho da imagem");
+        PhysicalChecks.Run(Check);
+        if (args.SequenceEqual(new[]{"--probe"}))
+        {
+            MarsLighting.Run(null);
+            Console.WriteLine("Mars • leitura e soma confirmadas");
+            return;
+        }
         if (args.Length != 2 || args[0] != "--ui") return;
         AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();
-        var window = new Studio();
+        var sandbox = Directory.CreateTempSubdirectory("phobos-ui-");
+        var lib = new ProfileLibrary(sandbox.FullName,sandbox.FullName);
+        var stored = new Scene(1,"mars-us","Marte azul",[
+            Layer.Create(Effect.Sólida,[39,56,57,58]) with { A=0xff6800 },
+            Layer.Create(Effect.Sólida) with { A=0x003cff }
+        ]);
+        lib.Save(stored,false);
+        var window = new Studio(lib);
         window.Show();
         void Click(string name) => window.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var board = window.FindControl<Keyboard>("Board")!;
@@ -189,6 +205,26 @@ internal static class Checks
         Click("Undo");
         Check(board.Colors[39]==0xff7848,"desfazer cor fixa restaura WASD");
         Click("Undo");
+        Click("SendMars");
+        var confirm = window.OwnedWindows.Single();
+        var options = (StackPanel)((StackPanel)confirm.Content!).Children[1];
+        Check(options.Children.OfType<CheckBox>().Single().IsChecked==false,"modo experimental desmarcado");
+        confirm.Close(false);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var profiles = window.FindControl<ComboBox>("Profiles")!;
+        profiles.SelectedIndex = 0;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Check(board.Colors[39]==0xff6800 && board.Colors[1]==0x003cff && board.Colors[143]==0x003cff,"seleção rápida de perfil salvo");
+        Click("SendMars");
+        confirm = window.OwnedWindows.Single();
+        options = (StackPanel)((StackPanel)confirm.Content!).Children[1];
+        Check(!options.Children.OfType<CheckBox>().Any(),"perfil composto só oferece quadro fixo");
+        confirm.Close(false);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        bmp.Render(window);
+        bmp.Save(Path.ChangeExtension(args[1],"library.png"));
         window.Close();
+        sandbox.Delete(true);
     }
 }
