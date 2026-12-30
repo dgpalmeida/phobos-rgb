@@ -75,6 +75,15 @@ internal static class Checks
             Console.WriteLine("Mars • leitura e soma confirmadas");
             return;
         }
+        if (args is ["--profiles",var folder])
+        {
+            foreach(var path in Directory.GetFiles(folder,"*"+ProfileLibrary.Suffix))
+            {
+                var profile = ProfileLibrary.Read(path);
+                Check(MarsLighting.Encode(profile)[896]==128,profile.Name);
+            }
+            return;
+        }
         if (args.Length != 2 || args[0] != "--ui") return;
         AppBuilder.Configure<App>().UsePlatformDetect().SetupWithoutStarting();
         var sandbox = Directory.CreateTempSubdirectory("phobos-ui-");
@@ -84,7 +93,7 @@ internal static class Checks
             Layer.Create(Effect.Sólida) with { A=0x003cff }
         ]);
         lib.Save(stored,false);
-        var window = new Studio(lib);
+        var window = new Studio(lib,new Preferences());
         window.Show();
         void Click(string name) => window.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var board = window.FindControl<Keyboard>("Board")!;
@@ -96,6 +105,11 @@ internal static class Checks
         Click("HelpTab");
         Check(window.FindControl<ScrollViewer>("Guide")!.IsVisible,"guia de ajuda");
         Click("HelpTab");
+        Click("Settings");
+        var preferences = window.OwnedWindows.Single();
+        Check(preferences.Content is StackPanel,"configurações");
+        preferences.Close(false);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         var before = board.Colors.ToArray();
         board.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Space });
         Check(board.Selection.SetEquals([1]),"uma tecla selecionada");
@@ -197,6 +211,10 @@ internal static class Checks
         Check(board.Colors[39]==0xff6000,"desfazer cor fixa restaura WASD");
         Click("Undo");
         EffectTile(1);
+        window.Hide();
+        Check(window.BackgroundIdle,"animação e detecção paradas ao ocultar");
+        window.RestoreWindow();
+        Check(!window.BackgroundIdle,"detecção retomada ao restaurar");
         Click("SendMars");
         var confirm = window.OwnedWindows.Single();
         var options = (StackPanel)((StackPanel)confirm.Content!).Children[1];
@@ -217,7 +235,23 @@ internal static class Checks
         window.UpdateLayout();
         bmp.Render(window);
         bmp.Save(Path.ChangeExtension(args[1],"library.png"));
+        window.AttachTray(false);
         window.Close();
+        Check(!window.IsVisible && window.BackgroundIdle,"fechar na bandeja");
+        window.RestoreWindow();
+        Check(window.IsVisible && !window.BackgroundIdle,"restaurar da bandeja");
+        bool closed = false;
+        window.Closed += (_,_) => closed=true;
+        window.Hide();
+        window.ExitStudio();
+        Check(closed,"sair pela bandeja encerra a janela");
+        var english = new Studio(lib,new Preferences(false,true));
+        english.Show();
+        english.UpdateLayout();
+        Check(english.FindControl<TextBlock>("BrightTitle")!.Text == "Brightness","editor em inglês");
+        english.AttachTray(false);
+        english.Close();
+        Check(!english.IsVisible && english.BackgroundIdle,"fechar sem manter na bandeja");
         sandbox.Delete(true);
     }
 }

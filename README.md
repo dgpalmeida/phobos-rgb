@@ -1,10 +1,22 @@
 # Phobos RGB
 
+[![Baixar para Windows x64](https://img.shields.io/badge/Baixar_para_Windows-x64-ff723f?style=for-the-badge)](https://github.com/dgpalmeida/phobos-rgb/releases/latest/download/Phobos-RGB-Setup-win-x64.exe)
+[![Versão](https://img.shields.io/github/v/release/dgpalmeida/phobos-rgb?style=for-the-badge)](https://github.com/dgpalmeida/phobos-rgb/releases)
+[![Testes](https://github.com/dgpalmeida/phobos-rgb/actions/workflows/windows.yml/badge.svg)](https://github.com/dgpalmeida/phobos-rgb/actions/workflows/windows.yml)
+
 Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Personalize as cores por tecla com até 16 camadas ou escolha uma animação nativa do Mars.
 
 ![Estúdio do Phobos RGB com o perfil Marte azul](docs/estudio.png)
 
-**v0.5.0 · Windows x64** — Editor offline com gravação de iluminação no HyperX Mars RGB (0951:16C6, revisão 0100). O Phobos usa o HID do Windows sem capturar digitação. O Genesis não é necessário para usar o aplicativo.
+**Windows 10 e 11 x64** · Editor offline com gravação de iluminação no HyperX Mars RGB (0951:16C6, revisão 0100). O Phobos usa o HID do Windows sem capturar digitação. O Genesis não é necessário para usar o aplicativo.
+
+## Instalação
+
+1. [Baixe o instalador](https://github.com/dgpalmeida/phobos-rgb/releases/latest/download/Phobos-RGB-Setup-win-x64.exe). O runtime do .NET está incluído. O instalador ainda não tem assinatura digital. Para conferir a integridade, compare o resultado de `Get-FileHash .\Phobos-RGB-Setup-win-x64.exe` com o arquivo SHA256SUMS.txt da [mesma versão](https://github.com/dgpalmeida/phobos-rgb/releases/latest).
+2. Execute o instalador na sua conta e abra **Phobos RGB** no menu Iniciar. O atalho na área de trabalho é opcional.
+3. Na engrenagem, configure o idioma, o fechamento para a bandeja e a inicialização com o Windows. Por padrão, o programa só inicia quando você o abre.
+
+**Na bandeja**, a prévia e a detecção USB ficam pausadas. Clique no planeta para voltar ao editor. Clique com o botão direito e escolha **Sair** antes de atualizar ou desinstalar. Use **Configurações → Aplicativos → Phobos RGB → Desinstalar** no Windows. Os perfis e as preferências locais são preservados.
 
 ## Do perfil ao teclado
 
@@ -49,14 +61,14 @@ dotnet run --project src/Phobos.csproj --no-restore
 
 ### Verificar
 
-O primeiro comando roda as verificações do motor e dos perfis. O segundo também abre uma janela de teste e salva uma captura no caminho indicado e duas imagens auxiliares no mesmo diretório. Não exige teclado conectado.
+O primeiro comando roda as verificações do motor e dos perfis. O segundo também abre uma janela de teste e salva uma captura no caminho indicado e três imagens auxiliares no mesmo diretório. Não exige teclado conectado.
 
 ```powershell
 dotnet run --project tests/Checks.csproj --no-restore
 dotnet run --project tests/Checks.csproj --no-restore -- --ui "$env:TEMP/phobos-preview.png"
 ```
 
-[Plano de desenvolvimento](docs/plano.md) · [Como contribuir](CONTRIBUTING.md) · [Licença](LICENSE)
+[Histórico](CHANGELOG.md) · [Publicar versão](docs/versoes.md) · [Plano de desenvolvimento](docs/plano.md) · [Como contribuir](CONTRIBUTING.md) · [Licença](LICENSE)
 
 ## Uso e colaboração
 
@@ -66,4 +78,4 @@ Projeto independente da comunidade, sem vínculo oficial com a HyperX ou a HP.
 
 ---
 
-**English** · Phobos RGB is a source-available desktop lighting editor for the HyperX Mars RGB. Version 0.5.0 supports local profiles and explicitly confirmed lighting writes on Windows. Applying a profile replaces the onboard lighting presets. Native animations are experimental. Contributions in English or Portuguese are welcome.
+**English** · Phobos RGB is a source-available desktop lighting editor for the HyperX Mars RGB. The [Windows x64 installer](https://github.com/dgpalmeida/phobos-rgb/releases/latest/download/Phobos-RGB-Setup-win-x64.exe) includes the runtime. Select English in Settings and restart the app. Phobos supports local profiles and explicitly confirmed lighting writes on Windows. Applying a profile replaces the onboard lighting presets. Native animations are experimental. Contributions in English or Portuguese are welcome.

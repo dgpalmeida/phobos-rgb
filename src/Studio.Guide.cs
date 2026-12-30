@@ -11,16 +11,17 @@ public partial class Studio
     {
         Guide.IsVisible = !Guide.IsVisible;
         Editor.IsVisible = !Guide.IsVisible;
-        SetIcon(HelpTab,Guide.IsVisible ? "\uE72B" : "\uE897", Guide.IsVisible ? "Editor" : "Ajuda",
-            Guide.IsVisible ? "Voltar ao editor • Esc ou F1" : "Guia do editor • F1");
-        Feedback.Text = Guide.IsVisible ? "F1 ou Esc para voltar ao editor." : Help;
+        SetIcon(HelpTab,Guide.IsVisible ? "\uE72B" : "\uE897", Guide.IsVisible ? "Editor" : L("Ajuda","Help"),
+            Guide.IsVisible ? L("Voltar ao editor • Esc ou F1","Back to editor • Esc or F1") : L("Guia do editor • F1","Editor guide • F1"));
+        Feedback.Text = Guide.IsVisible ? L("F1 ou Esc para voltar ao editor.","F1 or Esc to return.") : Help;
+        SyncActivity();
         if (Guide.IsVisible) Guide.ScrollToHome();
     }
 
     void BuildGuide()
     {
-        Chapters.Children.Add(new TextBlock { Text = "Guia do Phobos RGB", FontSize = 26, FontWeight = FontWeight.Bold });
-        Chapters.Children.Add(new TextBlock { Text = "A edição é local. Só Aplicar no Mars e a confirmação de gravação alteram a iluminação física.",
+        Chapters.Children.Add(new TextBlock { Text = L("Guia do Phobos RGB","Phobos RGB guide"), FontSize = 26, FontWeight = FontWeight.Bold });
+        Chapters.Children.Add(new TextBlock { Text = L("A edição é local. Só Aplicar no Mars e a confirmação de gravação alteram a iluminação física.","Editing is local. Only Apply to Mars and confirmation change keyboard lighting."),
             Foreground = Brush(0xff996e), TextWrapping = TextWrapping.Wrap });
         void Chapter(string title, params string[] lines)
         {
@@ -30,6 +31,18 @@ public partial class Studio
                 Foreground = Brush(0xced0dc), TextWrapping = TextWrapping.Wrap, LineHeight = 22 });
             Chapters.Children.Add(new Border { Background = Brush(0x191b22), CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(20,16), Child = section });
+        }
+        if (English)
+        {
+            Chapter("01   Solid colors", "Choose Solid on all keys for a uniform color. This replaces all layers. Undo with Ctrl+Z.",
+                "In Solid mode, drag across keys or choose WASD, arrows, numpad or LED strip. Click a swatch to make a layer. Clear returns to the background.");
+            Chapter("02   Color and layers", "Click the HEX value to edit RGB, hue, saturation and lightness. The top layer takes priority. Use the eye to hide a layer or Isolate to preview it alone.");
+            Chapter("03   Native animations", "Wave has four directions. Breathing pulses a single color. Cycle changes all keys together. Loading fills the board one color at a time. Solid layers return when you switch back.",
+                "Speed and brightness have five levels. Off sends black. Pausing only affects the preview. Breathing, Cycle and Loading are experimental.");
+            Chapter("04   Profiles and keyboard", "Ctrl+S saves to your library. Use the folder icon to change it. Ctrl+O opens a file. Selecting a profile only changes the preview.",
+                "Close Genesis first. Test checks HID. Apply to Mars overwrites lighting and presets in flash memory. Keep the keyboard connected. Undo only affects the editor.");
+            Chapter("05   Background", "Close to tray pauses preview and USB detection. Click the icon to return. Right-click for Settings or Quit. Starting with Windows is optional.");
+            return;
         }
         Chapter("01   Uma cor no teclado inteiro",
             "Clique em Cor fixa em tudo. Escolha uma cor no espectro e confirme em Aplicar em tudo. A mesma cor cobre as 104 teclas e os 15 segmentos de luz, mesmo que só algumas teclas estejam selecionadas.",
@@ -54,6 +67,7 @@ public partial class Studio
             "Feche o HyperX Genesis antes de testar. Testar consulta a identidade do Mars e confere a resposta. Aplicar no Mars congela a prévia para confirmação. A gravação substitui a iluminação personalizada e as predefinições de efeitos na memória Flash. Não desconecte o teclado até a confirmação.",
             "Onda usa a paleta do teclado. Respiração, Ciclo e Carga ainda precisam de confirmação visual neste Mars. Cada aplicação grava uma configuração. O aplicativo não transmite quadros continuamente.",
             "Ctrl+Z só afeta o editor. Para recuperar uma iluminação, abra o perfil salvo e aplique novamente. Em caso de falha, confira a conexão e use Testar antes de decidir sobre outra gravação.");
+        Chapter("Bandeja e inicialização", "Use a engrenagem para configurar o fechamento, o idioma e a inicialização. Clique no ícone da bandeja para voltar. Use o botão direito para sair. A prévia e a detecção USB ficam pausadas na bandeja.");
         Chapter("09   Atalhos e soluções rápidas",
             "Ctrl+S salva • Ctrl+O abre • Ctrl+Z desfaz • Ctrl+Y refaz • Esc limpa a seleção • F1 alterna a ajuda. Com foco no teclado virtual, use as setas e a barra de espaço para selecionar.",
             "Se uma mudança não aparecer, confira o brilho, o olho da camada, a opacidade e se existe outra camada por cima. Para sair de Isolar, clique em Voltar. Se o efeito estiver parado, clique em reproduzir.");

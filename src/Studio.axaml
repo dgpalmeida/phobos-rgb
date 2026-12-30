@@ -57,13 +57,14 @@
         <Border Grid.Column="1" Background="#383942" Width="1" Height="26" Margin="22,0"/>
         <TextBox Grid.Column="2" x:Name="ProfileName" Background="Transparent" BorderThickness="0" Width="145" FontSize="15" FontWeight="SemiBold" MaxLength="48" ToolTip.Tip="Renomear perfil" AutomationProperties.Name="Nome do perfil" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Name="Settings" Classes="flat"/>
           <Button Name="HelpTab" Classes="flat">Ajuda</Button>
           <Button Name="Undo" Classes="flat" ToolTip.Tip="Desfazer · Ctrl+Z" FontSize="20">↶</Button>
           <Button Name="Redo" Classes="flat" ToolTip.Tip="Refazer · Ctrl+Y" FontSize="20">↷</Button>
           <Button Name="OpenFile">Abrir</Button>
           <Button Name="SaveFile" Classes="primary"><StackPanel Orientation="Horizontal" Spacing="8">
             <PathIcon Width="15" Height="15" Data="M2 2 L18 2 22 6 22 22 2 22 Z M5 4 L5 10 17 10 17 4 Z M6 14 L6 20 18 20 18 14 Z"/>
-            <TextBlock>Salvar perfil</TextBlock></StackPanel></Button>
+            <TextBlock Name="SaveLabel">Salvar perfil</TextBlock></StackPanel></Button>
         </StackPanel>
       </Grid>
     </Border>
@@ -129,8 +130,8 @@
           <Border Name="LayerPanel" Grid.Row="1" Padding="0,4,0,0">
             <Grid RowDefinitions="36,Auto,*,34">
               <DockPanel><Button Name="Add" Classes="slim" DockPanel.Dock="Right" Foreground="#FF956F">Nova</Button>
-                <TextBlock Classes="muted">Sobre o modo de fundo</TextBlock></DockPanel>
-              <TextBlock Classes="muted" Grid.Row="1" TextWrapping="Wrap">A primeira tem prioridade nas teclas em comum.</TextBlock>
+                <TextBlock Classes="muted" Name="LayersCaption">Sobre o modo de fundo</TextBlock></DockPanel>
+              <TextBlock Classes="muted" Grid.Row="1" TextWrapping="Wrap" Name="LayerOrder">A primeira tem prioridade nas teclas em comum.</TextBlock>
               <ScrollViewer Grid.Row="2" Margin="0,6" Name="LayerScroll"><StackPanel Name="LayerList" Spacing="5"/></ScrollViewer>
               <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="4">
                 <Button Name="Raise" Classes="slim" Padding="6,5" ToolTip.Tip="Mover para cima">↑</Button>
@@ -153,7 +154,7 @@
               <Grid Grid.Row="1" ColumnDefinitions="45*,24,55*" Margin="0,10">
                 <TextBlock Name="AutoPalette" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center"/>
                 <StackPanel Name="PalettePanel" Spacing="8">
-                  <TextBlock Classes="kicker">PALETA</TextBlock>
+                  <TextBlock Classes="kicker" Name="PaletteLabel">PALETA</TextBlock>
                   <Button Name="ColorA" Height="34" HorizontalAlignment="Stretch" Padding="4"/>
                   <Border Name="GradientBar" Height="7" CornerRadius="4"/>
                   <UniformGrid Name="Swatches" Rows="1" Height="26"/>
@@ -162,9 +163,9 @@
                 <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,*,Auto,*">
                   <DockPanel><TextBlock Name="BrightnessText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="BrightTitle">Brilho geral</TextBlock></DockPanel>
                   <Slider Name="BrightnessBar" Grid.Row="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" AutomationProperties.Name="Brilho geral"/>
-                  <DockPanel Name="SpeedGroup" Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Velocidade</TextBlock></DockPanel>
+                  <DockPanel Name="SpeedGroup" Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="SpeedLabel">Velocidade</TextBlock></DockPanel>
                   <Slider Name="SpeedBar" Grid.Row="3" Minimum="1" Maximum="5" SmallChange="1" LargeChange="1" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Velocidade"/>
-                  <DockPanel Name="AngleGroup" Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Direção da onda</TextBlock></DockPanel>
+                  <DockPanel Name="AngleGroup" Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="DirectionLabel">Direção da onda</TextBlock></DockPanel>
                   <Slider Name="AngleBar" Grid.Row="5" Maximum="270" SmallChange="90" LargeChange="90" TickFrequency="90" IsSnapToTickEnabled="True" AutomationProperties.Name="Direção"/>
 
                   <TextBlock Name="FixedHint" Grid.Row="2" Grid.RowSpan="4" Classes="muted" TextWrapping="Wrap">A cor fixa fica acesa sem animação. Clique na cor para abrir o seletor RGB.</TextBlock>
@@ -186,7 +187,7 @@
       <StackPanel Name="Chapters" Margin="32,22" MaxWidth="960" Spacing="12"/>
     </ScrollViewer>
     <DockPanel Grid.Row="2" Margin="26,0">
-      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.5.0"/>
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Name="BuildLabel"/>
       <TextBlock Classes="muted" Name="Feedback" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>

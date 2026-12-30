@@ -9,21 +9,22 @@ permissions:
   contents: read
 jobs:
   check:
-    runs-on: windows-2025
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
       - name: Build and test
+        shell: pwsh
         run: |
           dotnet restore src/Phobos.csproj --locked-mode
           if ($LASTEXITCODE) { exit 1 }
           dotnet run --project tests/Checks.csproj -c Release
   release:
     needs: check
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-2025
+    if: startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'v0.6.0'
+    runs-on: windows-latest
     permissions:
       contents: write
     steps:
@@ -37,12 +38,9 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$' -or "v$version" -cne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
           dotnet publish src/Phobos.csproj -c Release -r win-x64 --self-contained true -o out/app -p:DebugType=None
           if ($LASTEXITCODE) { exit 1 }
-          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (!(Test-Path $compiler)) {
-            choco install innosetup --yes --no-progress
-            if ($LASTEXITCODE) { exit 1 }
-          }
-          & $compiler "/DVersion=$version" packaging/windows.iss
+          $inno = Join-Path $env:RUNNER_TEMP 'inno'
+          .\packaging\compiler.ps1 -Folder $inno
+          & (Join-Path $inno 'ISCC.exe') "/DVersion=$version" packaging/windows.iss
           if ($LASTEXITCODE) { exit 1 }
           .\packaging\verify.ps1
       - name: Publish verified setup

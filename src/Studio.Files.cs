@@ -16,7 +16,7 @@ public partial class Studio
     async Task<bool> Prompt(string title, Control body, string action, Func<bool>? valid = null)
     {
         var yes = new Button { Content = action, Background = Brush(0xff7848), Foreground = Brush(0x171014), IsDefault = true };
-        var no = new Button { Content = "Cancelar", IsCancel = true };
+        var no = new Button { Content = L("Cancelar","Cancel"), IsCancel = true };
         var dialog = new Window {
             Title = "Phobos RGB", Width = body is Palette ? 446 : 390, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Brush(0x191b22),
@@ -25,7 +25,7 @@ public partial class Studio
                 new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
                     Spacing = 8, Children = { no, yes } } } }
         };
-        Tip(no,"Fechar sem aplicar alterações");
+        Tip(no,L("Fechar sem aplicar alterações","Close without changes"));
         Tip(yes,action);
         no.Click += (_,_) => dialog.Close(false);
         yes.Click += (_,_) => { if (valid?.Invoke() != false) dialog.Close(true); };
@@ -34,7 +34,7 @@ public partial class Studio
 
     async Task Pick(bool uniform = false)
     {
-        var picker = new Palette(Active.A);
+        var picker = new Palette(Active.A,English);
         bool resume = playing;
         playing = false;
         Scene Draft(int rgb)
@@ -52,9 +52,9 @@ public partial class Studio
         Show(picker.Value);
         if (uniform && (Current.Layers.Length > 1 || Active.Mask.Length < KeyCap.All.Length))
             picker.Children.Add(new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                Text = "Substitui a composição por uma cor em todas as teclas e na faixa LED. Ctrl+Z restaura a composição." });
-        bool ok = await Prompt(uniform ? "Cor fixa em tudo" : "Escolher cor",
-            picker, uniform ? "Aplicar em tudo" : "Usar cor", () => picker.Valid);
+                Text = L("Substitui a composição por uma cor em todas as teclas e na faixa LED. Ctrl+Z restaura a composição.","Replaces all layers with a single color. Ctrl+Z restores the previous design.") });
+        bool ok = await Prompt(uniform ? L("Cor fixa em tudo","Solid on all keys") : L("Escolher cor","Choose color"),
+            picker, uniform ? L("Aplicar em tudo","Apply to all") : L("Usar cor","Use color"), () => picker.Valid);
         preview = null;
         playing = resume;
         if (ok)
@@ -65,7 +65,7 @@ public partial class Studio
                 index = 0;
                 advanced = solo = false;
                 Select([]);
-                Feedback.Text = "Cor fixa em todo o teclado e na faixa LED • Ctrl+Z desfaz.";
+                Feedback.Text = L("Cor fixa em todo o teclado e na faixa LED • Ctrl+Z desfaz.","Solid color on all keys and lights • Ctrl+Z to undo.");
             }
             else SetColor(picker.Value);
         }
@@ -75,14 +75,22 @@ public partial class Studio
     async void ConfirmExit(object? sender, WindowClosingEventArgs e)
     {
         if (busy) { e.Cancel = true; return; }
+        if (!exiting && tray != null && preferences.CloseToTray &&
+            e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)
+        {
+            e.Cancel = true;
+            Hide();
+            return;
+        }
+        exiting = false;
         CommitName();
         if (saved == Fingerprint()) return;
         e.Cancel = true;
         if (confirming) return;
         confirming = true;
-        bool close = await Prompt("Descartar alterações?", new TextBlock { Text = "Cancele para salvar o perfil antes de sair." }, "Descartar e sair");
+        bool close = await Prompt(L("Descartar alterações?","Discard changes?"), new TextBlock { Text = L("Cancele para salvar o perfil antes de sair.","Cancel to save your profile before quitting.") }, L("Descartar e sair","Discard and quit"));
         confirming = false;
-        if (close) { saved = Fingerprint(); Dispatcher.UIThread.Post(Close); }
+        if (close) { saved = Fingerprint(); Dispatcher.UIThread.Post(ExitStudio); }
     }
 
     readonly ProfileLibrary library;
@@ -91,29 +99,29 @@ public partial class Studio
 
     void SetupLibrary()
     {
-        SetIcon(ChooseFolder,"\uE838","","Escolher a pasta dos perfis. Arquivos antigos ficam onde estão.");
-        SetIcon(ReloadProfiles,"\uE72C","","Atualizar a lista de perfis");
-        SetIcon(Probe,"\uE839","Testar","Verificar o Mars e a soma da resposta sem gravar");
-        SetIcon(SendMars,"\uE7F8","Aplicar no Mars","Gravar a iluminação fixa ou o efeito nativo na memória do teclado");
+        SetIcon(ChooseFolder,"\uE838","",L("Escolher a pasta dos perfis. Arquivos antigos ficam onde estão.","Choose a profile folder. Existing files stay in place."));
+        SetIcon(ReloadProfiles,"\uE72C","",L("Atualizar a lista de perfis","Refresh profile list"));
+        SetIcon(Probe,"\uE839",L("Testar","Test"),L("Verificar o Mars e a soma da resposta sem gravar","Verify device identity and response checksum without writing"));
+        SetIcon(SendMars,"\uE7F8",L("Aplicar no Mars","Apply to Mars"),L("Gravar a iluminação fixa ou o efeito nativo na memória do teclado","Write lighting to keyboard memory"));
         Probe.Click += async (_,_) => await Communicate(false);
         SendMars.Click += async (_,_) => await Communicate(true);
         ReloadProfiles.Click += (_,_) => Reload();
         ChooseFolder.Click += async (_,_) => {
             try
             {
-                var picked = await StorageProvider.OpenFolderPickerAsync(new() {Title="Escolha a pasta dos perfis do Phobos"});
+                var picked = await StorageProvider.OpenFolderPickerAsync(new() {Title=L("Escolha a pasta dos perfis do Phobos","Choose the Phobos profile folder")});
                 if (picked.Count!=1 || picked[0].TryGetLocalPath() is not string path) return;
                 library.Choose(path);
                 selectedFile=null;
                 Reload();
-                Feedback.Text = "Pasta de perfis • " + library.Folder;
+                Feedback.Text = L("Pasta de perfis • ","Profile folder • ") + library.Folder;
             }
             catch(Exception ex) { Feedback.Text = ex.Message; }
         };
         Profiles.SelectionChanged += async (_,_) => {
             if(listing || Profiles.SelectedItem is not string name) return;
             try { await LoadFile(library.PathFor(name)); }
-            catch(Exception ex) { Feedback.Text = "Falha ao abrir • " + ex.Message; }
+            catch(Exception ex) { Feedback.Text = L("Falha ao abrir • ","Could not open • ") + ex.Message; }
             finally { Reload(); }
         };
         Reload();
@@ -127,10 +135,10 @@ public partial class Studio
             var names = library.List();
             if (!Profiles.Items.Cast<string>().SequenceEqual(names)) Profiles.ItemsSource = names;
             Profiles.SelectedItem = names.FirstOrDefault(n=>string.Equals(n,selectedFile,StringComparison.OrdinalIgnoreCase));
-            Profiles.PlaceholderText = names.Length==0 ? "Nenhum perfil salvo" : $"Perfis salvos ({names.Length})";
-            Tip(Profiles,"Carregar uma cena no editor • " + library.Folder);
+            Profiles.PlaceholderText = names.Length==0 ? L("Nenhum perfil salvo","No profiles saved") : L($"Perfis salvos ({names.Length})",$"Saved profiles ({names.Length})");
+            Tip(Profiles,L("Carregar uma cena no editor • ","Load profile • ") + library.Folder);
         }
-        catch(Exception ex) { Feedback.Text = "Falha na biblioteca • " + ex.Message; }
+        catch(Exception ex) { Feedback.Text = L("Falha na biblioteca • ","Library error • ") + ex.Message; }
         finally { listing=false; }
     }
 
@@ -142,8 +150,8 @@ public partial class Studio
         var mode = next.Layers[^1];
         next = next with { Brightness = next.Level()/5d, Layers = [..next.Layers.SkipLast(1),
             mode with { Speed = Math.Pow(2,Scene.Rate(mode)-3), Angle = Scene.Direction(mode)*90 }] };
-        if (Fingerprint() != saved && !await Prompt("Substituir o perfil atual?",
-            new TextBlock { Text = "Há alterações que ainda não foram salvas." }, "Abrir perfil")) return;
+        if (Fingerprint() != saved && !await Prompt(L("Substituir o perfil atual?","Replace current profile?"),
+            new TextBlock { Text = L("Há alterações que ainda não foram salvas.","You have unsaved changes.") }, L("Abrir perfil","Open profile"))) return;
         history.Change(next);
         if (Guide.IsVisible) ToggleGuide();
         seconds = next.Time;
@@ -152,19 +160,19 @@ public partial class Studio
         saved = Fingerprint();
         selectedFile = Path.GetDirectoryName(path) == library.Folder && path.EndsWith(ProfileLibrary.Suffix,StringComparison.OrdinalIgnoreCase)
             ? Path.GetFileName(path)[..^ProfileLibrary.Suffix.Length] : null;
-        Feedback.Text = "Perfil carregado • Aplicar no Mars grava a iluminação no teclado.";
+        Feedback.Text = L("Perfil carregado • Aplicar no Mars grava a iluminação no teclado.","Profile loaded • Apply to Mars writes to the keyboard.");
     }
 
     async Task Open()
     {
         try
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Abrir perfil", FileTypeFilter = [Profile] });
+            var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L("Abrir perfil","Open profile"), FileTypeFilter = [Profile] });
             if (files.Count!=1 || files[0].TryGetLocalPath() is not string path) return;
             await LoadFile(path);
             Reload();
         }
-        catch (Exception ex) { Feedback.Text = "Falha ao abrir • " + ex.Message; }
+        catch (Exception ex) { Feedback.Text = L("Falha ao abrir • ","Could not open • ") + ex.Message; }
     }
 
     async Task Save()
@@ -175,14 +183,14 @@ public partial class Studio
             var snapshot = Current with { Time = seconds };
             var path = library.PathFor(snapshot.Name);
             bool replace = File.Exists(path);
-            if(replace && !await Prompt("Atualizar perfil?",new TextBlock {Text=path, TextWrapping=Avalonia.Media.TextWrapping.Wrap},"Substituir")) return;
+            if(replace && !await Prompt(L("Atualizar perfil?","Update profile?"),new TextBlock {Text=path, TextWrapping=Avalonia.Media.TextWrapping.Wrap},L("Substituir","Replace"))) return;
             library.Save(snapshot,replace);
             selectedFile = snapshot.Name;
             saved = (snapshot with { Time = 0 }).Encode();
             Reload();
-            Feedback.Text = "Perfil salvo • " + path;
+            Feedback.Text = L("Perfil salvo • ","Profile saved • ") + path;
         }
-        catch (Exception ex) { Feedback.Text = "Falha ao salvar • " + ex.Message; }
+        catch (Exception ex) { Feedback.Text = L("Falha ao salvar • ","Could not save • ") + ex.Message; }
     }
 
     async Task Communicate(bool apply)
@@ -190,7 +198,7 @@ public partial class Studio
         if (busy || confirming) return;
         if (apply && (solo || draft != null))
         {
-            Feedback.Text = "Saia de Isolar e conclua ou limpe a seleção antes de aplicar.";
+            Feedback.Text = L("Saia de Isolar e conclua ou limpe a seleção antes de aplicar.","Leave isolation and finish or clear the selection before applying.");
             return;
         }
         CommitName();
@@ -205,29 +213,30 @@ public partial class Studio
             {
                 snapshot.ValidateModes();
                 var mode = snapshot.Layers[^1].Effect;
-                var text = snapshot.Level() == 0 ? "Apagar todas as teclas e a faixa LED. Aplique novamente com brilho para reacender." :
-                    mode == Phobos.Effect.Sólida ? "Gravar as cores fixas das teclas e da faixa LED." :
-                    $"Gravar o efeito nativo {mode} no teclado inteiro. As camadas fixas ficam guardadas no perfil." +
-                    (mode == Phobos.Effect.Onda ? "" : " Efeito experimental neste Mars.");
-                text += "\n\nA gravação substitui a iluminação e as predefinições de efeitos do Mars na memória Flash. Não desconecte o teclado.";
+                var text = snapshot.Level() == 0 ? L("Apagar todas as teclas e a faixa LED. Aplique novamente com brilho para reacender.","Turn off all keys and lights. Apply again with brightness to turn on.") :
+                    mode == Phobos.Effect.Sólida ? L("Gravar as cores fixas das teclas e da faixa LED.","Save solid colors for all keys and lights.") :
+                    L($"Gravar o efeito nativo {mode} no teclado inteiro. As camadas fixas ficam guardadas no perfil.",$"Write native {Labels[(int)mode]} to the whole keyboard. Solid layers stay in the profile.") +
+                    (mode == Phobos.Effect.Onda ? "" : L(" Efeito experimental neste Mars."," Experimental on this Mars."));
+                text += L("\n\nA gravação substitui a iluminação e as predefinições de efeitos do Mars na memória Flash. Não desconecte o teclado.","\n\nThis overwrites lighting and effect presets in flash memory. Keep the keyboard connected.");
                 var body = new StackPanel {Children={new TextBlock { Text=text,TextWrapping=Avalonia.Media.TextWrapping.Wrap }}};
-                if (!await Prompt("Aplicar no Mars?",body,"Gravar iluminação")) return;
+                if (!await Prompt(L("Aplicar no Mars?","Apply to Mars?"),body,L("Gravar iluminação","Write lighting"))) return;
             }
             IsEnabled = false;
-            Feedback.Text = apply ? "Gravando iluminação • não desconecte o Mars" : "Verificando comunicação HID…";
+            Feedback.Text = apply ? L("Gravando iluminação • não desconecte o Mars","Writing lighting • keep Mars connected") : L("Verificando comunicação HID…","Checking HID…");
             await Task.Run(()=>MarsLighting.Run(apply ? snapshot : null));
-            Feedback.Text = apply ? "Mars confirmou a iluminação • 960 bytes verificados." :
-                "Mars respondeu • HID 0951:16C6 • versão 0100 • soma verificada.";
+            Feedback.Text = apply ? L("Mars confirmou a iluminação • 960 bytes verificados.","Mars confirmed lighting • 960 bytes verified.") :
+                L("Mars respondeu • HID 0951:16C6 • versão 0100 • soma verificada.","Mars responded • HID 0951:16C6 • revision 0100 • checksum verified.");
         }
         catch(Exception ex)
         {
-            Feedback.Text = ex.Message + (apply ? " Gravação não confirmada. Verifique o teclado." : "");
+            Feedback.Text = ex.Message + (apply ? L(" Gravação não confirmada. Verifique o teclado."," Write not confirmed. Check the keyboard.") : "");
         }
         finally
         {
             IsEnabled=true;
             busy=false;
             playing=resume;
+            SyncActivity();
             UpdateDevice();
             clock.Restart();
         }

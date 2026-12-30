@@ -33,14 +33,18 @@ public partial class Studio : Window
     double seconds;
     Slider? adjusting;
     string saved = "";
-    const string Help = "Clique em uma cor para editar • Selecione teclas para personalizar uma área • F1 abre a ajuda";
+    string Help => L("Clique em uma cor para editar • Selecione teclas para personalizar uma área • F1 abre a ajuda","Click a color to edit • Select keys to paint a region • F1 for help");
 
     public Studio() : this(new ProfileLibrary()) { }
 
-    internal Studio(ProfileLibrary profiles)
+    internal Studio(ProfileLibrary profiles, Preferences? initial = null)
     {
         library = profiles;
         InitializeComponent();
+        using var icon = typeof(Studio).Assembly.GetManifestResourceStream("Phobos.Phobos.ico")!;
+        Icon = new WindowIcon(icon);
+        BuildLabel.Text = "PHOBOS   /   " + typeof(Studio).Assembly.GetName().Version!.ToString(3);
+        SetupPreferences(initial);
         SetupControls();
         SetupLibrary();
         AllKeys.Click += (_,_) => Select(KeyCap.All.Select(k => k.Id));
@@ -100,7 +104,7 @@ public partial class Studio : Window
             var b = new Button { Background = Brush(rgb), CornerRadius = new CornerRadius(5),
                 Margin = new Thickness(0,0,3,0), Padding = new Thickness(0), MinWidth = 0,
                 HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
-            Tip(b, $"Aplicar #{rgb:X6} à cor ativa");
+            Tip(b, L($"Aplicar #{rgb:X6} à cor ativa",$"Use #{rgb:X6}"));
             b.Click += (_,_) => SetColor(rgb);
             Swatches.Children.Add(b);
         }
@@ -118,7 +122,10 @@ public partial class Studio : Window
             Draw();
         };
         detect.Tick += (_,_) => UpdateDevice();
-        Opened += (_,_) => { UpdateDevice(); detect.Start(); clock.Restart(); timer.Start(); };
+        Opened += (_,_) => SyncActivity();
+        PropertyChanged += (_,e) => {
+            if (e.Property == WindowStateProperty || e.Property == IsVisibleProperty) SyncActivity();
+        };
         Closed += (_,_) => { timer.Stop(); detect.Stop(); };
         Closing += ConfirmExit;
         Refresh();
@@ -126,10 +133,22 @@ public partial class Studio : Window
         saved = Fingerprint();
     }
 
+    internal bool BackgroundIdle => !timer.IsEnabled && !detect.IsEnabled;
+    void SyncActivity()
+    {
+        bool active = IsVisible && WindowState != WindowState.Minimized;
+        if (active && !detect.IsEnabled) { UpdateDevice(); detect.Start(); }
+        if (!active) detect.Stop();
+        if (active && playing && Playback.IsVisible && !Guide.IsVisible && !busy)
+        {
+            if (!timer.IsEnabled) { clock.Restart(); timer.Start(); }
+        }
+        else timer.Stop();
+    }
     void UpdateDevice()
     {
         bool? present = Mars.Present();
-        DeviceState.Text = present switch { true => "Mars detectado", false => "Desconectado", null => "Detecção indisponível" };
+        DeviceState.Text = present switch { true => L("Mars detectado","Mars connected"), false => L("Desconectado","Disconnected"), null => L("Detecção indisponível","Detection unavailable") };
         Probe.IsEnabled = SendMars.IsEnabled = !busy && present == true;
         StatusDot.Fill = Brush(present == true ? 0x53dcaa : 0x898c9a);
     }
@@ -192,8 +211,8 @@ public partial class Studio : Window
         if (n == 0) { ShowModes(); return; }
         solo = false;
         draft = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Order()) with { A = 0xff6000 };
-        Feedback.Text = Full ? "Limite de 16 camadas. Remova uma camada para criar outra." :
-            "Escolha uma cor para esta seleção. Limpar volta ao modo de fundo.";
+        Feedback.Text = Full ? L("Limite de 16 camadas. Remova uma camada para criar outra.","Remove a layer first. Maximum 16 layers.") :
+            L("Escolha uma cor para esta seleção. Limpar volta ao modo de fundo.","Pick a color for the selection. Clear to edit the background.");
         Refresh();
     }
 
@@ -230,7 +249,7 @@ public partial class Studio : Window
             if (Full) return;
             draft = null;
             index = 0;
-            Feedback.Text = "Camada criada • Limpar volta ao fundo sem apagar as cores.";
+            Feedback.Text = L("Camada criada • Limpar volta ao fundo sem apagar as cores.","Layer created • Clear to return to the background.");
         }
         history.Change(scene);
         Refresh();
@@ -273,10 +292,10 @@ public partial class Studio : Window
                 BorderBrush = Brush(i==index && draft == null ? 0xff6000 : 0x292c36), BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
             button.Click += (_,_) => { ResetSelection(); index = row; Refresh(); };
-            Tip(button, "Editar " + Labels[(int)l.Effect] + " • " + Area(l));
+            Tip(button, L("Editar ","Edit ") + Labels[(int)l.Effect] + " • " + Area(l));
             line.Children.Add(button);
             var toggle = new Button { Width = 35, Height = 36, Padding = new Thickness(0), Margin = new Thickness(5,0,0,0) };
-            SetIcon(toggle, l.Visible ? "\uE7B3" : "\uED1A", "", l.Visible ? "Ocultar camada" : "Mostrar camada");
+            SetIcon(toggle, l.Visible ? "\uE7B3" : "\uED1A", "", l.Visible ? L("Ocultar camada","Hide layer") : L("Mostrar camada","Show layer"));
             toggle.Click += (_,_) => {
                 var copy = Current.Layers.ToArray();
                 copy[row] = copy[row] with { Visible = !copy[row].Visible };
@@ -300,7 +319,7 @@ public partial class Studio : Window
         SpeedBar.IsEnabled = Active.Effect != Phobos.Effect.Sólida;
         AngleBar.IsEnabled = Active.Effect == Phobos.Effect.Onda;
         ColorButton(ColorA, Active.A);
-        PaletteHint.Text = "Clique no código para editar RGB e HEX.";
+        PaletteHint.Text = L("Clique no código para editar RGB e HEX.","Click the code to edit RGB and HEX.");
         GradientBar.Background = Brush(Active.A);
         Values();
         updating = false;
@@ -308,10 +327,10 @@ public partial class Studio : Window
     }
     void Values()
     {
-        OpacityText.Text = $"Opacidade  {Active.Opacity:P0}";
-        BrightnessText.Text = Current.Level() == 0 ? "Apagado" : $"{Current.Level()} / 5";
+        OpacityText.Text = L($"Opacidade  {Active.Opacity:P0}",$"Opacity  {Active.Opacity:P0}");
+        BrightnessText.Text = Current.Level() == 0 ? L("Apagado","Off") : $"{Current.Level()} / 5";
         SpeedText.Text = $"{Scene.Rate(Active)} / 5";
-        AngleText.Text = new[] {"→ Direita", "↓ Baixo", "← Esquerda", "↑ Cima"}[Scene.Direction(Active)];
+        AngleText.Text = new[] {L("→ Direita","→ Right"), L("↓ Baixo","↓ Down"), L("← Esquerda","← Left"), L("↑ Cima","↑ Up")}[Scene.Direction(Active)];
         Undo.IsEnabled = history.CanUndo;
         Redo.IsEnabled = history.CanRedo;
     }
@@ -333,6 +352,7 @@ public partial class Studio : Window
     }
     void Draw()
     {
+        SyncActivity();
         Engine.Render(preview ?? Current, seconds, Board.Colors, solo && preview is null ? index : -1);
         Board.InvalidateVisual();
         updating = true;

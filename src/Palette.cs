@@ -13,14 +13,17 @@ public sealed class Palette : StackPanel
     readonly TextBox hex = new() { MaxLength = 7 };
     readonly Border sample = new() { Height = 46, CornerRadius = new CornerRadius(7) };
     readonly TextBlock status = new() { FontSize = 12 };
-    readonly SpectrumPicker spectrum = new();
+    readonly SpectrumPicker spectrum;
+    readonly bool english;
     bool syncing;
     public int Value { get; private set; }
     public bool Valid { get; private set; }
     public event Action<int>? Preview;
 
-    public Palette(int initial)
+    public Palette(int initial, bool english = false)
     {
+        this.english = english;
+        spectrum = new SpectrumPicker(english);
         Spacing = 10;
         Children.Add(spectrum);
         spectrum.Picked += rgb => Set(rgb);
@@ -33,7 +36,7 @@ public sealed class Palette : StackPanel
             var area = new StackPanel { Spacing = 5, Margin = new Thickness(3,0) };
             area.Children.Add(new TextBlock { Text = labels[i], FontWeight = FontWeight.SemiBold });
             area.Children.Add(box);
-            ToolTip.SetTip(box, i==3 ? "Seis dígitos, por exemplo #FF7848" : "Intensidade de 0 a 255");
+            ToolTip.SetTip(box, english ? (i==3 ? "Six digits, e.g. #FF7848" : "Value from 0 to 255") : i==3 ? "Seis dígitos, por exemplo #FF7848" : "Intensidade de 0 a 255");
             Grid.SetColumn(area,i);
             fields.Children.Add(area);
             box.TextChanging += (_,_) => {
@@ -44,7 +47,7 @@ public sealed class Palette : StackPanel
                     if (input.StartsWith('#')) input = input[1..];
                     if (input.Length == 6 && int.TryParse(input, NumberStyles.AllowHexSpecifier, null, out int color))
                         Set(color, hex);
-                    else Invalid("HEX precisa de seis dígitos de 0 a 9 ou A a F.");
+                    else Invalid(english ? "Enter six hexadecimal digits." : "HEX precisa de seis dígitos de 0 a 9 ou A a F.");
                 }
                 else
                 {
@@ -53,7 +56,7 @@ public sealed class Palette : StackPanel
                     {
                         if (!byte.TryParse(c.Text, NumberStyles.None, null, out var v))
                         {
-                            Invalid("Preencha R, G e B com números de 0 a 255.");
+                            Invalid(english ? "Enter RGB values from 0 to 255." : "Preencha R, G e B com números de 0 a 255.");
                             return;
                         }
                         color = color * 256 + v;
@@ -87,7 +90,7 @@ public sealed class Palette : StackPanel
         spectrum.Current = rgb;
         spectrum.InvalidateVisual();
         status.Foreground = Brushes.LightGray;
-        status.Text = "Arraste no espectro ou ajuste a luminosidade à direita.";
+        status.Text = english ? "Drag to pick a color. Adjust lightness on the right." : "Arraste no espectro ou ajuste a luminosidade à direita.";
         syncing = false;
         Preview?.Invoke(rgb);
     }
@@ -110,12 +113,12 @@ public sealed class SpectrumPicker : Control
             light = c.L;
         }
     }
-    public SpectrumPicker()
+    public SpectrumPicker(bool english = false)
     {
         Width = 380;
         Height = 176;
         Cursor = new Cursor(StandardCursorType.Cross);
-        ToolTip.SetTip(this,"Matiz na horizontal, saturação na vertical. A barra vai de branco a preto.");
+        ToolTip.SetTip(this,english ? "Hue across, saturation down. The bar adjusts lightness." : "Matiz na horizontal, saturação na vertical. A barra vai de branco a preto.");
     }
     internal static int Rgb(double h, double s, double l)
     {
