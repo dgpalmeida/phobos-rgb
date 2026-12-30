@@ -44,7 +44,7 @@ public record Scene(int Version, string Layout, string Name, Layer[] Layers, dou
     {
         if (source.Length > 256_000) throw new InvalidDataException("Arquivo muito grande.");
         var s = JsonSerializer.Deserialize<Scene>(source, Options);
-        if (s is not { Version: 1, Layout: "mars-us", Layers.Length: >= 1 and <= 16,
+        if (s is not { Version: 1, Layout: "mars-us", Layers.Length: >= 1 and <= 17,
             Name.Length: >= 1 and <= 48, Brightness: >= 0 and <= 1, Time: >= 0 and <= Duration }
             || string.IsNullOrWhiteSpace(s.Name) || s.Name.Any(char.IsControl))
             throw new InvalidDataException("Perfil incompatível.");
@@ -55,6 +55,14 @@ public record Scene(int Version, string Layout, string Name, Layer[] Layers, dou
                 || !Enum.IsDefined(l.Effect) || !KeyCap.ById.ContainsKey(l.Origin)
                 || !l.Mask.All(KeyCap.ById.ContainsKey) || l.Mask.Distinct().Count() != l.Mask.Length)
                 throw new InvalidDataException("Camada inválida.");
+        }
+        // Older profiles allowed a partial, translucent or hidden bottom layer.
+        // A black base preserves their exact rendering and protects the mode.
+        var bottom = s.Layers[^1];
+        if (bottom.Mask.Length != KeyCap.All.Length || bottom.Opacity != 1 || !bottom.Visible)
+        {
+            if (s.Layers.Length >= 17) throw new InvalidDataException("Excesso de camadas.");
+            s = s with { Layers = [..s.Layers, Layer.Create(Effect.Sólida) with { A = 0 }] };
         }
         return s;
     }

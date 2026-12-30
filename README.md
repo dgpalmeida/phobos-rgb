@@ -4,14 +4,14 @@ Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Crie efeitos p
 
 ![Estúdio do Phobos RGB com uma onda colorida e destaque em WASD](docs/estudio.png)
 
-**v0.2.0 · Windows x64** — O editor funciona offline e consulta o Windows para mostrar se o Mars está presente. As cores aparecem na tela. Esta versão não altera o teclado nem lê o que você digita.
+**v0.3.0 · Windows x64** — O editor funciona offline e consulta o Windows para mostrar se o Mars está presente. As cores aparecem na tela. Esta versão não altera o teclado nem lê o que você digita.
 
 ## Experimente
 
 1. Para uma única cor, clique em **Cor fixa em tudo**. Escolha uma das 155 amostras da colmeia ou digite RGB (0 a 255) ou HEX. **Aplicar em tudo** substitui a composição inteira. Ctrl+Z recupera as camadas anteriores.
 2. Para animar, escolha Onda, Órbita, Impacto, Poeira ou Respiração. O **brilho geral** afeta a cena inteira. **Velocidade** só aparece em efeitos animados. Em Órbita e Impacto, clique em **Centro do efeito** e depois em uma tecla.
-3. Para personalizar áreas, abra **Camadas**, selecione WASD e clique em **Nova**. A camada de cima cobre as de baixo apenas nas teclas da área dela. Use o olho para alternar a visibilidade e a opacidade para misturar as cores.
-4. Em uma animação, arraste o marcador para pausar. Salve o perfil em JSON. A versão 0.2 abre os perfis da 0.1 com brilho de 100%. Guarde uma cópia se ainda usar a versão antiga, que desconhece o campo de brilho.
+3. Para manter uma **Onda com WASD fixo**, abra **Modos**, escolha Onda e clique em WASD. Escolha uma cor ou outro efeito, como Respiração. O editor cria uma camada só para essas teclas. **Limpar** volta à edição do fundo sem apagar a camada. Para editá-la novamente, abra **Camadas** no canto inferior esquerdo. A primeira da lista tem prioridade nas áreas compartilhadas.
+4. Em uma animação, arraste o marcador para pausar. Salve o perfil em JSON. A versão 0.3 abre os perfis da 0.1 com brilho de 100%. O último efeito de tela inteira dos perfis antigos serve como fundo quando está na base, visível e opaco. Nos demais casos, a importação acrescenta um fundo preto para preservar a aparência. Guarde uma cópia se ainda usar versões antigas.
 5. Abra **Ajuda** no aplicativo para consultar o guia com exemplos, atalhos e soluções rápidas.
 
 | Atalho | Ação |

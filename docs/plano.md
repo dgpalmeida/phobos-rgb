@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-A versão 0.2.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
+A versão 0.3.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
 
 ## Marcos e critérios de entrega
 
@@ -36,3 +36,17 @@ O teclado ocupa o centro. O modo inicial oferece ações para o teclado inteiro.
 ## Fora da primeira versão
 
 Atualização de firmware, macros, captura global de teclas, plugins executáveis e suporte a outros modelos ficam para decisões futuras. O editor de iluminação deve ser útil por conta própria.
+
+## Teste físico pendente · Onda e camadas simultâneas
+
+A prévia local passou nos testes de composição. A capacidade do HyperX Mars RGB físico permanece desconhecida. Só executar em hardware depois de confirmar um caminho de controle seguro e recuperar a configuração original. Não simular animação com gravações contínuas de perfil em Flash.
+
+| Ensaio | Resultado esperado no teclado |
+|---|---|
+| Onda sem camadas | Confirmar movimento no fundo como referência |
+| Onda com Esc fixo | Esc permanece na cor escolhida enquanto as teclas vizinhas mudam |
+| Onda com WASD fixo | As quatro teclas mantêm a cor durante um ciclo completo de 12 segundos |
+| Onda com Respiração em WASD | Os quatro LEDs pulsam em ritmo próprio sem parar a onda nas demais posições |
+| Ocultar ou excluir a camada | A onda volta a ocupar toda a área sem reiniciar o perfil |
+
+Registrar se o resultado depende de transmissão temporária pelo computador ou se o firmware mantém a composição com o editor fechado. Distinguir suporte a cor fixa sobre animação de suporte a duas animações ao mesmo tempo. Se nenhuma composição for suportada, identificar esse limite na interface.

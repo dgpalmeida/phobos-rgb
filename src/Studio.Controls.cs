@@ -68,13 +68,15 @@ public partial class Studio
         Tip(ColorA,"Escolher a primeira cor pela colmeia, RGB ou HEX");
         Tip(ColorB,"Escolher a segunda cor pela colmeia, RGB ou HEX");
         Tip(Play,"Pausar ou continuar a reprodução da prévia");
-        Tip(Board,"Clique ou arraste para selecionar teclas. A seleção abre as camadas.");
+        Tip(Board,"Clique ou arraste para selecionar teclas. Escolha uma cor ou um efeito para a seleção.");
         Tip(DeviceState,"O Windows informa a presença do Mars. As mudanças aparecem somente na tela.");
         HelpTab.Click += (_,_) => ToggleGuide();
         Uniform.Click += async (_,_) => await Pick(false,true);
+        ModesTab.Click += (_,_) => ShowModes();
         Advanced.Click += (_,_) => {
-            advanced = !advanced;
-            if (!advanced) { solo = false; Select([]); }
+            if (advanced) return;
+            advanced = true;
+            if (index >= BackgroundIndex) index = 0;
             Refresh();
         };
         Center.Click += (_,_) => {
@@ -89,7 +91,7 @@ public partial class Studio
                 VerticalAlignment = VerticalAlignment.Stretch, Padding = new Thickness(8,5),
                 HorizontalContentAlignment = HorizontalAlignment.Left };
             SetIcon(tile,glyphs[i],Labels[i],Hints[i]);
-            tile.Click += (_,_) => Effects.SelectedIndex = i;
+            tile.Click += (_,_) => SetEffect((Effect)i);
             tiles[(Effect)i] = tile;
             Tiles.Children.Add(tile);
         }
@@ -106,23 +108,36 @@ public partial class Studio
         return $"{l.Mask.Length} itens";
     }
     void ResizeBoard() => Board.Height = Math.Clamp(Math.Min((Bounds.Width-84)*.32,
-        Bounds.Height-559 - (advanced ? 46 : 0) + (Playback.IsVisible ? 0 : 52)), 228, 480);
+        Bounds.Height-559 + (Playback.IsVisible ? 0 : 52)), 228, 480);
 
     void UpdateMode()
     {
         if (choosingCenter) Feedback.Text = Help;
         Board.ChoosingCenter = choosingCenter = false;
         Basic.IsVisible = !advanced;
-        LayerPanel.IsVisible = LayerTools.IsVisible = Effects.IsVisible = Groups.IsVisible = advanced;
-        bool simple = Current.Layers.Length == 1 && Active.Mask.Length == KeyCap.All.Length && Active.Visible;
-        Scope.Text = simple ? "104 teclas e faixa LED" :
-            $"Editando {Labels[(int)Active.Effect]}  ·  {Area(Active)}  ·  {index+1} de {Current.Layers.Length}" +
-            (!Active.Visible ? "  ·  oculta" : solo ? "  ·  isolada" : "");
-        BasicTitle.Text = simple ? "Efeito no teclado inteiro" : $"Efeito da camada {index+1} · {Area(Active)}";
-        TitleEffect.Text = advanced ? "Ajustes da camada" : "Cores e intensidade";
-        TileHint.Text = Hints[(int)Active.Effect];
-        SetIcon(Advanced,"\uE81E",advanced ? "Ocultar camadas" : $"Camadas ({Current.Layers.Length})",
-            "Mostrar ou esconder a edição por áreas sem apagar as camadas");
+        LayerPanel.IsVisible = Effects.IsVisible = advanced;
+        LayerTools.IsVisible = advanced && BackgroundIndex > 0;
+        bool empty = advanced && BackgroundIndex == 0 && draft == null;
+        EmptyHint.IsVisible = empty || (draft != null && Full);
+        Inspector.IsVisible = !EmptyHint.IsVisible;
+        EmptyHint.Text = empty ? "Selecione teclas e escolha uma cor ou efeito para criar a primeira camada sobre o fundo." :
+            "Limite de 16 camadas. Limpe a seleção e exclua uma camada antes de criar outra.";
+        string target = draft != null ? "Seleção" : EditingLayer ? "Camada" : "Fundo";
+        Scope.Text = $"{target}  ·  {Area(Active)}" + (!Active.Visible ? "  ·  oculta" : solo ? "  ·  isolada" : "");
+        if (empty) Scope.Text = "Nenhuma camada";
+        BasicTitle.Text = draft != null ? $"Aplicar somente em {Area(Active)}" : EditingLayer ?
+            $"Editar camada · {Area(Active)}" : "Modo de fundo • teclado inteiro";
+        TitleEffect.Text = draft != null ? "Só na seleção" : EditingLayer ? "Ajustes da camada" : "Cores do fundo";
+        TileHint.Text = draft != null ? "Escolha uma cor ou um efeito para criar a camada." : Hints[(int)Active.Effect];
+        SetIcon(ModesTab,"\uE790","Modos","Voltar à iluminação de fundo sem remover as camadas");
+        SetIcon(Advanced,"\uE81E",$"Camadas ({BackgroundIndex})","Editar efeitos sobre o modo de fundo");
+        foreach (var tab in new[] {ModesTab,Advanced})
+        {
+            bool selected = (tab == Advanced) == advanced;
+            tab.Background = Brush(selected ? 0x422b26 : 0x24262f);
+            tab.BorderBrush = Brush(selected ? 0xff7848 : 0x30323d);
+            tab.Foreground = Brush(selected ? 0xffac89 : 0xe6e7ef);
+        }
         SetIcon(Solo,"\uE7B3",solo ? "Voltar" : "Isolar",solo ? "Voltar à combinação de camadas" : "Ver apenas esta camada temporariamente");
         Playback.IsVisible = Current.Layers.Where((l,i) => solo ? i == index : l.Visible).Any(l => l.Effect != Phobos.Effect.Sólida);
         SpeedBar.IsVisible = SpeedGroup.IsVisible = Active.Effect != Phobos.Effect.Sólida;

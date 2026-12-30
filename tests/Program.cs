@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Phobos;
 using Avalonia;
 using Avalonia.Controls;
@@ -79,9 +80,48 @@ internal static class Checks
         Click("HelpTab");
         Check(window.FindControl<ScrollViewer>("Guide")!.IsVisible,"guia de ajuda");
         Click("HelpTab");
+        var before = board.Colors.ToArray();
+        board.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Space });
+        Check(board.Selection.SetEquals([1]),"uma tecla selecionada");
+        void Paint() => ((Button)window.FindControl<Avalonia.Controls.Primitives.UniformGrid>("Swatches")!.Children[0])
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Paint();
+        Click("ClearSelection");
+        Check(board.Colors[1] == 0xff444b && keys.Where(k=>k.Id!=1).All(k=>board.Colors[k.Id]==before[k.Id]),
+            "pintar Esc preserva a onda nas demais teclas");
+        Check(window.FindControl<Border>("Basic")!.IsVisible, "limpar volta aos modos");
+        Click("Undo");
+        var timeline = window.FindControl<Slider>("TimeBar")!;
+        void EffectTile(int position) =>
+            ((Button)window.FindControl<Avalonia.Controls.Primitives.UniformGrid>("Tiles")!.Children[position])
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Click("Wasd");
+        Paint();
+        Click("ClearSelection");
+        timeline.Value = .67;
+        var wave = Render(Scene.Default,.67);
+        Check(keys.All(k => board.Colors[k.Id] == (top.Mask.Contains(k.Id) ? 0xff444b : wave[k.Id])),
+            "WASD fixo e Onda em movimento nas demais posições");
+        Click("Advanced");
+        Check(window.FindControl<StackPanel>("LayerList")!.Children.Count == 1, "fundo fora da lista de camadas");
+        Click("ModesTab");
+        EffectTile(2);
+        Check(board.Colors[39] == 0xff444b && board.Colors[19] != wave[19],"trocar o fundo preserva a sobreposição");
+        Click("Undo");
+        Click("Undo");
+        Click("Wasd");
+        EffectTile(5);
+        Click("ClearSelection");
+        var breathing = board.Colors[39];
+        timeline.Value = 1.4;
+        Check(board.Colors[39] != breathing && board.Colors[19] == Render(Scene.Default,1.4)[19],
+            "Respiração sobre Onda com tempos independentes");
+        Click("Undo");
+        timeline.Value = 0;
         int original = board.Colors[39];
         Click("Wasd");
         Check(board.Selection.SetEquals(top.Mask),"seleção na interface");
+        Click("Advanced");
         Click("Add");
         window.UpdateLayout();
         bmp.Render(window);
@@ -131,6 +171,16 @@ internal static class Checks
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
         }
         Click("Wasd");
+        Click("ColorA");
+        var colorDialog = window.OwnedWindows.Single();
+        var colorBody = (StackPanel)colorDialog.Content!;
+        ((Palette)colorBody.Children[1]).Set(0x14f2ae);
+        Check(keys.All(k=>board.Colors[k.Id] == (top.Mask.Contains(k.Id) ? 0x14f2ae : before[k.Id])),
+            "prévia da colmeia limitada à seleção");
+        colorDialog.Close(false);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Check(board.Colors.SequenceEqual(before),"cancelar o seletor não altera o fundo");
+        Click("Advanced");
         Click("Add");
         Uniform(false);
         Check(board.Colors[39]==0xff7848,"cancelar recupera as camadas");

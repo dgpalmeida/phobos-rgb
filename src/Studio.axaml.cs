@@ -18,7 +18,13 @@ public partial class Studio : Window
     readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     readonly DispatcherTimer detect = new() { Interval = TimeSpan.FromSeconds(4) };
     Scene Current => history.Current;
-    Layer Active => Current.Layers[index];
+    // The last layer is always the full keyboard background. A selection is
+    // only a draft until the first edit, so clicking never changes a profile.
+    int BackgroundIndex => Current.Layers.Length - 1;
+    Layer? draft;
+    Layer Active => draft ?? Current.Layers[index];
+    bool Full => BackgroundIndex >= 16;
+    bool EditingLayer => draft == null && index < BackgroundIndex;
     int index;
     bool advanced, choosingCenter;
     Scene? preview;
@@ -36,7 +42,7 @@ public partial class Studio : Window
         Effects.SelectionChanged += (_,_) => {
             if (updating || Effects.SelectedIndex < 0) return;
             second = false;
-            Change(Active with { Effect = (Effect)Effects.SelectedIndex });
+            SetEffect((Effect)Effects.SelectedIndex);
         };
         AllKeys.Click += (_,_) => Select(KeyCap.All.Select(k => k.Id));
         Wasd.Click += (_,_) => Select([39,56,57,58]);
@@ -52,22 +58,27 @@ public partial class Studio : Window
             Feedback.Text = "Centro do efeito • " + KeyCap.ById[id].Label;
         };
         SetMask.Click += (_,_) => {
-            if (Board.Selection.Count > 0) Change(Active with { Mask = Board.Selection.Order().ToArray() });
-            Select([]);
+            if (index >= BackgroundIndex || Board.Selection.Count == 0) return;
+            draft = null;
+            Change(Active with { Mask = Board.Selection.Order().ToArray() });
+            ResetSelection();
         };
         ShowMask.Click += (_,_) => Select(Active.Mask);
         Add.Click += (_,_) => {
-            if (Current.Layers.Length >= 16) return;
+            if (Full) return;
             var next = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Count > 0 ? Board.Selection : null) with { A = 0xff7848 };
             index = 0;
             advanced = true;
             solo = false;
+            ResetSelection();
             Apply([next, ..Current.Layers]);
-            Select([]);
             LayerScroll.ScrollToHome();
         };
         Delete.Click += (_,_) => {
-            if (Current.Layers.Length > 1) Apply(Current.Layers.Where((_,i) => i != index).ToArray());
+            if (!EditingLayer) return;
+            ResetSelection();
+            solo = false;
+            Apply(Current.Layers.Where((_,i) => i != index).ToArray());
         };
         Raise.Click += (_,_) => MoveLayer(-1);
         Lower.Click += (_,_) => MoveLayer(1);
@@ -139,9 +150,9 @@ public partial class Studio : Window
             var layer = update(slider.Value);
             var brightness = slider == BrightnessBar ? Math.Round(slider.Value)/100 : Current.Brightness;
             if (Active == layer && brightness == Current.Brightness) return;
-            var copy = Current.Layers.ToArray();
-            copy[index] = layer;
-            history.Change(Current with { Layers = copy, Brightness = brightness }, adjusting == slider);
+            if (slider != BrightnessBar && draft != null) { Change(layer); return; }
+            var next = slider == BrightnessBar ? Current with { Brightness = brightness } : WithEdit(layer);
+            history.Change(next, adjusting == slider);
             adjusting = slider;
             Values();
             Draw();
@@ -160,14 +171,51 @@ public partial class Studio : Window
         Board.Selection.UnionWith(ids);
         SelectionChanged();
     }
+    void ResetSelection()
+    {
+        draft = null;
+        Board.Selection.Clear();
+        Count.Text = "";
+        ClearSelection.IsEnabled = false;
+        Feedback.Text = Help;
+        Board.InvalidateVisual();
+    }
+
+    void ShowModes()
+    {
+        advanced = solo = second = false;
+        ResetSelection();
+        index = BackgroundIndex;
+        Refresh();
+    }
+
     void SelectionChanged()
     {
         int n = Board.Selection.Count;
-        if (n > 0 && !advanced && !Board.Dragging) { advanced = true; Refresh(); }
-        Count.Text = n == 0 ? "Clique ou arraste nas teclas" : $"{n} na seleção";
-        SetMask.IsEnabled = ClearSelection.IsEnabled = n != 0;
-        Feedback.Text = n == 0 ? Help : "Use + Nova para pintar a seleção ou Usar seleção para alterar a área do efeito atual.";
+        Count.Text = n == 0 ? "" : $"{n} sel.";
+        ClearSelection.IsEnabled = n != 0;
         Board.InvalidateVisual();
+        if (Board.Dragging) return;
+        if (n == 0) { ShowModes(); return; }
+        solo = second = false;
+        draft = Layer.Create(Phobos.Effect.Sólida, Board.Selection.Order()) with { A = 0xff7848 };
+        Feedback.Text = Full ? "Limite de 16 camadas. Remova uma camada para criar outra." :
+            "Escolha uma cor ou um efeito para esta seleção. Limpar volta ao modo de fundo.";
+        Refresh();
+    }
+
+    Scene WithEdit(Layer layer)
+    {
+        if (draft != null)
+            return Full ? Current : Current with { Layers = [layer, ..Current.Layers] };
+        var layers = Current.Layers.ToArray();
+        layers[index] = layer;
+        return Current with { Layers = layers };
+    }
+    void SetEffect(Effect effect)
+    {
+        second = false;
+        Change(Active with { Effect = effect });
     }
     void Apply(Layer[] layers)
     {
@@ -176,16 +224,23 @@ public partial class Studio : Window
     }
     void Change(Layer next)
     {
-        if (next == Active) { Refresh(); return; }
-        var layers = Current.Layers.ToArray();
-        layers[index] = next;
-        Apply(layers);
+        if (draft == null && next == Active) { Refresh(); return; }
+        var scene = WithEdit(next);
+        if (draft != null)
+        {
+            if (Full) return;
+            draft = null;
+            index = 0;
+            Feedback.Text = "Camada criada • Limpar volta ao fundo sem apagar as cores.";
+        }
+        history.Change(scene);
+        Refresh();
     }
     void MoveLayer(int direction)
     {
         var layers = Current.Layers.ToArray();
         int dest = index + direction;
-        if (dest < 0 || dest >= layers.Length) return;
+        if (dest < 0 || dest >= BackgroundIndex || !EditingLayer) return;
         (layers[index], layers[dest]) = (layers[dest],layers[index]);
         index = dest;
         Apply(layers);
@@ -194,19 +249,18 @@ public partial class Studio : Window
     {
         if (redo) history.Redo(); else history.Undo();
         solo = false;
-        advanced = advanced || Current.Layers.Length > 1;
-        Refresh();
+        ShowModes();
     }
     static SolidColorBrush Brush(int rgb) => new(Color.FromUInt32((uint)rgb | 0xff000000u));
     void Refresh()
     {
         updating = true;
         adjusting = null;
-        index = Math.Clamp(index, 0, Current.Layers.Length-1);
+        index = Math.Clamp(index, 0, advanced ? Math.Max(0,BackgroundIndex-1) : BackgroundIndex);
         ProfileName.Text = Current.Name;
         UpdateMode();
         LayerList.Children.Clear();
-        for (int i=0; i<Current.Layers.Length; i++)
+        for (int i=0; i<BackgroundIndex; i++)
         {
             int row = i;
             var l = Current.Layers[i];
@@ -216,10 +270,10 @@ public partial class Studio : Window
             label.Children.Add(new TextBlock { Text = Labels[(int)l.Effect], VerticalAlignment = VerticalAlignment.Center });
             label.Children.Add(new TextBlock { Text = Area(l), FontSize = 11, Foreground = Brush(0xb5b6c3), VerticalAlignment = VerticalAlignment.Center });
             var button = new Button { Content = label, Height = 40, Padding = new Thickness(10,0),
-                Background = Brush(i==index ? 0x422b26 : 0x23252f),
-                BorderBrush = Brush(i==index ? 0xff7848 : 0x292c36), BorderThickness = new Thickness(1),
+                Background = Brush(i==index && draft == null ? 0x422b26 : 0x23252f),
+                BorderBrush = Brush(i==index && draft == null ? 0xff7848 : 0x292c36), BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
-            button.Click += (_,_) => { index = row; second = false; Refresh(); };
+            button.Click += (_,_) => { ResetSelection(); index = row; second = false; Refresh(); };
             Tip(button, "Editar " + Labels[(int)l.Effect] + " • " + Area(l));
             line.Children.Add(button);
             var toggle = new Button { Width = 35, Height = 36, Padding = new Thickness(0), Margin = new Thickness(5,0,0,0) };
@@ -233,10 +287,12 @@ public partial class Studio : Window
             line.Children.Add(toggle);
             LayerList.Children.Add(line);
         }
-        Add.IsEnabled = Current.Layers.Length < 16;
-        Raise.IsEnabled = index > 0;
-        Lower.IsEnabled = index < Current.Layers.Length-1;
-        Delete.IsEnabled = Current.Layers.Length > 1;
+        Add.IsEnabled = !Full;
+        Raise.IsEnabled = EditingLayer && index > 0;
+        Lower.IsEnabled = EditingLayer && index < BackgroundIndex-1;
+        Delete.IsEnabled = Solo.IsEnabled = EditingLayer;
+        ShowMask.IsEnabled = EditingLayer;
+        SetMask.IsEnabled = index < BackgroundIndex && Board.Selection.Count > 0;
         Solo.Foreground = Brush(solo ? 0xff814f : 0xe3e4ec);
         Effects.SelectedIndex = (int)Active.Effect;
         BrightnessBar.Value = Current.Brightness * 100;

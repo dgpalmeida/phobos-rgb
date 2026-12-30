@@ -40,9 +40,7 @@ public partial class Studio
         Scene Draft(int rgb)
         {
             if (uniform) return Current.Uniform(rgb);
-            var layers = Current.Layers.ToArray();
-            layers[index] = b ? Active with { B = rgb } : Active with { A = rgb };
-            return Current with { Layers = layers };
+            return WithEdit(b ? Active with { B = rgb } : Active with { A = rgb });
         }
         void Show(int rgb)
         {
@@ -99,7 +97,7 @@ public partial class Studio
             if (Fingerprint() != saved && !await Prompt("Substituir o perfil atual?",
                 new TextBlock { Text = "Há alterações que ainda não foram salvas." }, "Abrir perfil")) return;
             history.Change(next);
-            advanced = next.Layers.Length > 1 || next.Layers[0].Mask.Length != KeyCap.All.Length;
+            advanced = false;
             if (Guide.IsVisible) ToggleGuide();
             seconds = next.Time;
             solo = playing = second = false;

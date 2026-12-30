@@ -33,20 +33,21 @@ public partial class Studio
         }
         Chapter("01   Uma cor no teclado inteiro",
             "Clique em Cor fixa em tudo. Escolha uma cor na colmeia e confirme em Aplicar em tudo. A mesma cor cobre as 104 teclas e os 15 segmentos de luz, mesmo que só algumas teclas estejam selecionadas.",
-            "Isso substitui as camadas atuais. Salve uma cópia antes se quiser manter as duas versões. Ctrl+Z recupera a composição anterior. Já o bloco Cor fixa no painel de efeitos muda só a camada em edição.");
+            "Isso substitui as camadas atuais. Salve uma cópia antes se quiser manter as duas versões. Ctrl+Z recupera a composição anterior. O bloco Cor fixa na aba Modos respeita a seleção. Sem seleção, ele muda o fundo e preserva as camadas.");
         Chapter("02   Escolher uma cor exata",
             "Clique no botão com o código da cor. Escolha uma célula da colmeia ou preencha os três campos de 0 a 255. R é vermelho, G é verde e B é azul. Para laranja, experimente 255, 120 e 72 ou #FF7848. A última linha da colmeia traz tons de cinza.",
             "Nos efeitos de duas cores, A e B são os extremos da paleta. Os quadradinhos rápidos alteram a última cor confirmada. Cancelar descarta a prévia do seletor.");
         Chapter("03   Brilho, velocidade e centro",
             "O brilho geral escurece todas as cores juntas. Em 0% a prévia fica apagada. A velocidade só aparece em animações. Use 0,5× para reduzir o ritmo à metade ou 2× para dobrá-lo.",
             "Em Órbita e Impacto, Centro do efeito é a tecla ao redor da qual a luz se move. Clique no controle e depois em uma tecla, ou use o botão direito na tecla. Em Onda, Direção gira o movimento.");
-        Chapter("04   O que são camadas?",
-            "Imagine uma folha transparente sobre outra. Cada camada colore só sua área. Onde duas se encontram, a de cima aparece primeiro. A opacidade decide quanto da de baixo continua visível. Em 100%, a de cima cobre a de baixo. Em 0%, ela desaparece.",
-            "Exemplo • Onda em WASD acima de Cor fixa em Tudo faz apenas W, A, S e D se moverem. Clique no olho da Onda e as quatro teclas voltam à cor de fundo. As setas trocam a ordem. Isolar permite conferir uma camada sozinha até clicar em Voltar.");
-        Chapter("05   Montar o exemplo com WASD",
-            "1. Aplique Cor fixa em tudo para criar o fundo. Abra Camadas e clique em WASD.",
-            "2. Clique em Nova e escolha Onda na lista de efeitos. Ajuste A e B. Para outras áreas, clique ou arraste sobre as teclas. O contorno branco indica seleção, não a cor da tecla.",
-            "3. Ver área seleciona as teclas da camada. Usar seleção substitui a área dela. Limpar desfaz só a seleção. Nova sem seleção cobre tudo. Você pode empilhar até 16 camadas.");
+        Chapter("04   Modos e Camadas",
+            "As abas ficam embaixo, à esquerda. Modos controla o fundo. Camadas mostra apenas os efeitos sobrepostos. Trocar o fundo mantém as camadas. Quando duas camadas cobrem a mesma tecla, a primeira da lista tem prioridade.",
+            "O olho mostra ou oculta uma camada. As setas trocam a ordem. Isolar mostra somente a camada ativa. A opacidade em 100% cobre o que está atrás e em 0% deixa o fundo aparecer.");
+        Chapter("05   Onda com algumas teclas diferentes",
+            "1. Em Modos, escolha Onda. Clique em WASD ou selecione teclas no desenho. O contorno branco mostra a seleção. Só selecionar não altera o perfil.",
+            "2. Clique em uma amostra para deixar as teclas em cor fixa ou escolha um efeito, como Respiração. A primeira alteração cria uma camada para a seleção. Ajuste suas cores e velocidade.",
+            "3. Clique em Limpar ou pressione Esc. O fundo volta a ser o alvo da edição e a camada continua visível. Para retocar a camada, abra Camadas e clique na linha correspondente.",
+            "4. Para mudar a área de uma camada existente, escolha a linha, selecione teclas e clique em Usar seleção. Para conferir o resultado, use Ver área. Nova sem seleção cria uma camada sobre todas as teclas. O limite é de 16 camadas sobre o fundo.");
         Chapter("06   Reproduzir e salvar",
             "Arraste a linha do tempo para pausar. O botão circular volta ao início e Repetir reinicia a prévia a cada 12 segundos. Em cenas fixas, a linha do tempo fica escondida.",
             "Clique no nome do perfil para renomeá-lo. Salvar perfil cria um JSON no computador. Abrir recupera a cena pausada, incluindo brilho e instante. O modo Isolar e a seleção temporária não são salvos.");
