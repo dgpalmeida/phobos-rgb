@@ -44,6 +44,9 @@ public static class Engine
                 colors[id] = Mix(colors[id], rgb, layer.Opacity);
             }
         }
+        if (scene.Brightness < 1)
+            foreach (var k in KeyCap.All)
+                colors[k.Id] = Mix(0, colors[k.Id], scene.Brightness);
     }
 
     // Interpolate through hue to keep saturated endpoints vivid.

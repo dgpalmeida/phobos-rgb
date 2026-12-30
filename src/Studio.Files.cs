@@ -18,38 +18,61 @@ public partial class Studio
         var yes = new Button { Content = action, Background = Brush(0xff7848), Foreground = Brush(0x171014), IsDefault = true };
         var no = new Button { Content = "Cancelar", IsCancel = true };
         var dialog = new Window {
-            Title = "Phobos RGB", Width = 390, SizeToContent = SizeToContent.Height, CanResize = false,
+            Title = "Phobos RGB", Width = body is Palette ? 446 : 390, SizeToContent = SizeToContent.Height, CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = Brush(0x191b22),
             Content = new StackPanel { Margin = new Thickness(24), Spacing = 18, Children = {
                 new TextBlock { Text = title, FontSize = 18 }, body,
                 new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
                     Spacing = 8, Children = { no, yes } } } }
         };
+        Tip(no,"Fechar sem aplicar alterações");
+        Tip(yes,action);
         no.Click += (_,_) => dialog.Close(false);
         yes.Click += (_,_) => { if (valid?.Invoke() != false) dialog.Close(true); };
         return await dialog.ShowDialog<bool>(this);
     }
 
-    async Task Pick(bool b)
+    async Task Pick(bool b, bool uniform = false)
     {
-        second = b;
-        Refresh();
-        var hex = new TextBox { Text = (b ? Active.B : Active.A).ToString("X6"), MaxLength = 7 };
-        var sample = new Border { Height = 40, CornerRadius = new CornerRadius(7) };
-        var hint = new TextBlock();
-        int rgb = 0;
-        bool Check()
+        var picker = new Palette(b ? Active.B : Active.A);
+        bool resume = playing;
+        playing = false;
+        Scene Draft(int rgb)
         {
-            var code = (hex.Text ?? "").TrimStart('#');
-            bool valid = code.Length == 6 && int.TryParse(code, System.Globalization.NumberStyles.AllowHexSpecifier,null,out rgb);
-            sample.Background = Brush(valid ? rgb : 0);
-            hint.Text = valid ? "Cor hexadecimal · #" + code.ToUpperInvariant() : "Digite seis caracteres de 0 a 9 ou de A a F.";
-            return valid;
+            if (uniform) return Current.Uniform(rgb);
+            var layers = Current.Layers.ToArray();
+            layers[index] = b ? Active with { B = rgb } : Active with { A = rgb };
+            return Current with { Layers = layers };
         }
-        hex.TextChanged += (_,_) => Check();
-        Check();
-        if (await Prompt(b ? "Editar cor B" : "Editar cor A",
-            new StackPanel { Spacing = 8, Children = { sample, hex, hint } }, "Aplicar", Check)) SetColor(rgb);
+        void Show(int rgb)
+        {
+            preview = Draft(rgb);
+            Engine.Render(preview,seconds,Board.Colors, !uniform && solo ? index : -1);
+            Board.InvalidateVisual();
+        }
+        picker.Preview += Show;
+        Show(picker.Value);
+        if (uniform && (Current.Layers.Length > 1 || Active.Mask.Length < KeyCap.All.Length))
+            picker.Children.Add(new TextBlock { TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                Text = "Substitui a composição por uma cor em todas as teclas e na faixa LED. Ctrl+Z restaura a composição." });
+        bool ok = await Prompt(uniform ? "Cor fixa em tudo" : b ? "Escolher cor B" : "Escolher cor A",
+            picker, uniform ? "Aplicar em tudo" : "Usar cor", () => picker.Valid);
+        preview = null;
+        playing = resume;
+        if (ok)
+        {
+            second = b;
+            if (uniform)
+            {
+                history.Change(Current.Uniform(picker.Value));
+                index = 0;
+                advanced = solo = false;
+                Select([]);
+                Feedback.Text = "Cor fixa em todo o teclado e na faixa LED • Ctrl+Z desfaz.";
+            }
+            else SetColor(picker.Value);
+        }
+        Refresh();
     }
 
     async void ConfirmExit(object? sender, WindowClosingEventArgs e)
@@ -76,6 +99,8 @@ public partial class Studio
             if (Fingerprint() != saved && !await Prompt("Substituir o perfil atual?",
                 new TextBlock { Text = "Há alterações que ainda não foram salvas." }, "Abrir perfil")) return;
             history.Change(next);
+            advanced = next.Layers.Length > 1 || next.Layers[0].Mask.Length != KeyCap.All.Length;
+            if (Guide.IsVisible) ToggleGuide();
             seconds = next.Time;
             solo = playing = second = false;
             index = 0;
@@ -111,6 +136,7 @@ public partial class Studio
     protected override async void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Key == Key.F1 || (e.Key == Key.Escape && Guide.IsVisible)) { ToggleGuide(); e.Handled = true; return; }
         if (e.Handled || ProfileName.IsKeyboardFocusWithin) return;
         if (e.KeyModifiers == KeyModifiers.Control)
         {
@@ -124,7 +150,7 @@ public partial class Studio
             }
         }
         else if (e.Key == Key.Space) TogglePlay();
-        else if (e.Key == Key.Escape) Select([]);
+        else if (e.Key == Key.Escape) { Select([]); Refresh(); }
         else return;
         e.Handled = true;
     }

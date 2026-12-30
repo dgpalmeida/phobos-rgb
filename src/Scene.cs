@@ -23,13 +23,17 @@ public record Layer(Effect Effect, int A, int B, int[] Mask, double Opacity = 1,
         new(effect, 0x7245ff, 0x18e5ed, selection?.ToArray() ?? KeyCap.All.Select(k => k.Id).ToArray());
 }
 
-public record Scene(int Version, string Layout, string Name, Layer[] Layers, double Time = 0)
+public record Scene(int Version, string Layout, string Name, Layer[] Layers, double Time = 0, double Brightness = 1)
 {
     public const double Duration = 12;
     public static Scene Default => new(1, "mars-us", "Horizonte", [
-        new(Effect.Sólida, 0xff8b56, 0xff6338, [39,56,57,58]),
         Layer.Create(Effect.Onda) with { A = 0xfc4482, B = 0x27deff, Angle = 15 }
     ]);
+
+    public Scene Uniform(int rgb) => this with {
+        Layers = [Layer.Create(Effect.Sólida) with { A = rgb }],
+        Brightness = Brightness == 0 ? 1 : Brightness
+    };
 
     static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) {
         WriteIndented = true, MaxDepth = 12, RespectRequiredConstructorParameters = true,
@@ -41,7 +45,7 @@ public record Scene(int Version, string Layout, string Name, Layer[] Layers, dou
         if (source.Length > 256_000) throw new InvalidDataException("Arquivo muito grande.");
         var s = JsonSerializer.Deserialize<Scene>(source, Options);
         if (s is not { Version: 1, Layout: "mars-us", Layers.Length: >= 1 and <= 16,
-            Name.Length: >= 1 and <= 48, Time: >= 0 and <= Duration }
+            Name.Length: >= 1 and <= 48, Brightness: >= 0 and <= 1, Time: >= 0 and <= Duration }
             || string.IsNullOrWhiteSpace(s.Name) || s.Name.Any(char.IsControl))
             throw new InvalidDataException("Perfil incompatível.");
         foreach (var l in s.Layers)

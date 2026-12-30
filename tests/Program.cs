@@ -31,7 +31,7 @@ internal static class Checks
             KeyCap.ById.Count == 119 && keys.All(k => k.Id is >= 0 and < 144), "104 teclas e 15 LEDs");
         Check(keys.All(k => keys.All(l => k == l || k.X+k.W <= l.X+1e-6 || l.X+l.W <= k.X+1e-6 ||
             k.Y+k.H <= l.Y+1e-6 || l.Y+l.H <= k.Y+1e-6)), "geometria sem sobreposição");
-        var s = Scene.Default;
+        var s = Scene.Default with { Layers = [new(Effect.Sólida, 0xff8b56, 0xff6338, [39,56,57,58]), Scene.Default.Layers[0]] };
         var top = s.Layers[0];
         var bottom = s.Layers[1];
         var solo = Render(s,0,0);
@@ -49,6 +49,14 @@ internal static class Checks
         Check(Reject(s with { Version = 2 }) && Reject(s with { Layers=[] }) &&
             Reject(s with { Layers=[top with {Mask=[144]}] }) && Reject(s with { Layers=[top with {Mask=[1,1]}] }) &&
             Reject(s with { Layers=[top with {Speed=0}] }) && Reject(s with { Layers=[top with {Effect=(Effect)7}] }), "rejeição de perfis incompatíveis");
+        var fixedScene = s.Uniform(0x804020);
+        Check(KeyCap.All.All(k=>Render(fixedScene,1)[k.Id] == 0x804020), "cor fixa em todas as teclas e LEDs");
+        var dimmed = fixedScene with {Brightness=.5};
+        Check(Render(Scene.Decode(dimmed.Encode()),0)[39]==0x402010,"brilho geral após salvar e abrir");
+        Check(Reject(s with {Brightness=1.1}),"limite de brilho");
+        var old = System.Text.Json.Nodes.JsonNode.Parse(s.Encode())!.AsObject();
+        old.Remove("brightness");
+        Check(Scene.Decode(old.ToJsonString()).Brightness==1, "perfil 0.1 sem campo de brilho");
         var h = new History();
         h.Change(s with { Name = "B" });
         h.Change(s with { Name = "C" },true);
@@ -68,12 +76,19 @@ internal static class Checks
         using var bmp = new RenderTargetBitmap(new PixelSize((int)window.Bounds.Width, (int)window.Bounds.Height));
         bmp.Render(window);
         bmp.Save(args[1]);
+        Click("HelpTab");
+        Check(window.FindControl<ScrollViewer>("Guide")!.IsVisible,"guia de ajuda");
+        Click("HelpTab");
+        int original = board.Colors[39];
         Click("Wasd");
         Check(board.Selection.SetEquals(top.Mask),"seleção na interface");
         Click("Add");
+        window.UpdateLayout();
+        bmp.Render(window);
+        bmp.Save(Path.ChangeExtension(args[1],"layers.png"));
         Check(board.Selection.Count == 0 && board.Colors[39] == 0xff7848,"pintura de camada");
         Click("Undo");
-        Check(board.Colors[39] == top.A, "desfazer pintura");
+        Check(board.Colors[39] == original, "desfazer pintura");
         Click("Redo");
         Click("Undo");
         var combo = window.FindControl<ComboBox>("Effects")!;
@@ -83,11 +98,47 @@ internal static class Checks
         speed.Value = 1.5;
         var opacity = window.FindControl<Slider>("OpacityBar")!;
         opacity.Value = 0;
-        Check(board.Colors[39] != top.A,"transparência ao vivo");
+        Check(board.Colors[39] != original,"transparência ao vivo");
         Click("Undo");
         Click("Undo");
         Click("Undo");
-        Check(board.Colors[39] == top.A && !window.FindControl<Button>("Undo")!.IsEnabled,"histórico da interface");
+        Check(board.Colors[39] == original && !window.FindControl<Button>("Undo")!.IsEnabled,"histórico da interface");
+        var picker = new Palette(0xff7848);
+        var host = new Window { Content = picker, Width = 420, Height = 460 };
+        host.Show();
+        host.UpdateLayout();
+        using var shot = new RenderTargetBitmap(new PixelSize(420,460));
+        shot.Render(host);
+        shot.Save(Path.ChangeExtension(args[1],"color.png"));
+        var fields = ((Grid)picker.Children[1]).Children.Cast<StackPanel>().Select(p=>(TextBox)p.Children[1]).ToArray();
+        fields[0].Text = "256";
+        Check(!picker.Valid,"rejeita canal fora de 0–255");
+        fields[0].Text = "32";
+        Check(picker.Valid && picker.Value == 0x207848,"RGB atualiza a cor");
+        fields[3].Text = "#00FF99";
+        Check(picker.Valid && picker.Value == 0xff99 && fields[1].Text == "255","HEX atualiza RGB");
+        host.Close();
+        void Uniform(bool confirm)
+        {
+            Click("Uniform");
+            var dialog = window.OwnedWindows.Single();
+            var content = (StackPanel)dialog.Content!;
+            var choice = (Palette)content.Children[1];
+            choice.Set(0x49a1fa);
+            Check(keys.All(k => board.Colors[k.Id] == 0x49a1fa),"prévia de cor no diálogo");
+            var buttons = (StackPanel)content.Children[2];
+            ((Button)buttons.Children[confirm ? 1 : 0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        Click("Wasd");
+        Click("Add");
+        Uniform(false);
+        Check(board.Colors[39]==0xff7848,"cancelar recupera as camadas");
+        Uniform(true);
+        Check(keys.All(k => board.Colors[k.Id] == 0x49a1fa) && !speed.IsVisible,"aplicar em tudo sem velocidade");
+        Click("Undo");
+        Check(board.Colors[39]==0xff7848,"desfazer cor fixa restaura WASD");
+        Click("Undo");
         window.Close();
     }
 }

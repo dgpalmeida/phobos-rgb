@@ -1,6 +1,6 @@
 # Plano de desenvolvimento
 
-A versão 0.1.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
+A versão 0.2.0 entrega os marcos 1 a 3 e a detecção em modo de leitura do marco 4. A reconexão física ainda precisa de teste. Os marcos 5 e 6 dependem de validação do protocolo.
 
 ## Marcos e critérios de entrega
 
@@ -29,7 +29,7 @@ O editor mostra a mesma saída calculada pelo motor para qualquer destino. Realc
 
 ## Interface
 
-O teclado ocupa o centro. Abaixo dele, uma lista permite ocultar, isolar e reordenar camadas. O painel de ajustes mostra os parâmetros da camada ativa. A faixa de tempo permite pausar e navegar pela animação. Todos os controles essenciais devem aceitar navegação por teclado e ter nomes acessíveis.
+O teclado ocupa o centro. O modo inicial oferece ações para o teclado inteiro. O painel opcional de camadas permite ocultar, isolar e reordenar camadas. O painel de ajustes mostra os parâmetros da camada ativa. A faixa de tempo permite pausar e navegar pela animação. Todos os controles essenciais devem aceitar navegação por teclado e ter nomes acessíveis.
 
 **Salvar no computador**, **Aplicar ao teclado** e **Reproduzir ao vivo** são ações independentes. A interface deve explicar por que determinada ação está indisponível. Quando o dispositivo some, a cena continua editável e qualquer transmissão pendente é interrompida.
 

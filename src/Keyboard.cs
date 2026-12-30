@@ -12,7 +12,9 @@ public sealed class Keyboard : Control
     public readonly HashSet<int> Selection = [];
     public event Action? Changed;
     public event Action<int>? Origin;
+    public bool ChoosingCenter { get; set; }
     bool dragging, remove;
+    public bool Dragging => dragging;
     int focus;
     int hover = -1;
     readonly Dictionary<int, FormattedText> labels = [];
@@ -77,7 +79,7 @@ public sealed class Keyboard : Control
         base.OnPointerPressed(e);
         var i = At(e.GetPosition(this));
         if (i < 0) return;
-        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
+        if (ChoosingCenter || e.GetCurrentPoint(this).Properties.IsRightButtonPressed)
         {
             Origin?.Invoke(KeyCap.All[i].Id);
             return;
@@ -95,12 +97,19 @@ public sealed class Keyboard : Control
         InvalidateVisual();
     }
     protected override void OnPointerExited(PointerEventArgs e) { hover = -1; InvalidateVisual(); }
-    protected override void OnPointerReleased(PointerReleasedEventArgs e) { dragging = false; e.Pointer.Capture(null); }
-    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) => dragging = false;
+    protected override void OnPointerReleased(PointerReleasedEventArgs e) { EndDrag(); e.Pointer.Capture(null); }
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) => EndDrag();
+    void EndDrag()
+    {
+        if (!dragging) return;
+        dragging = false;
+        Changed?.Invoke();
+    }
     protected override void OnKeyDown(KeyEventArgs e)
     {
         if (e.Key is Key.Space or Key.Enter)
         {
+            if (ChoosingCenter) { Origin?.Invoke(KeyCap.All[focus].Id); e.Handled = true; return; }
             remove = Selection.Contains(KeyCap.All[focus].Id);
             SelectAt(focus);
         }

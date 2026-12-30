@@ -4,18 +4,19 @@ Editor de iluminação para o **HyperX Mars RGB** (HX-KB3BL3-US). Crie efeitos p
 
 ![Estúdio do Phobos RGB com uma onda colorida e destaque em WASD](docs/estudio.png)
 
-**v0.1.0 · Windows x64** — O editor funciona offline e consulta o Windows para mostrar se o Mars está presente. As cores aparecem na tela. Esta versão não altera o teclado nem lê o que você digita.
+**v0.2.0 · Windows x64** — O editor funciona offline e consulta o Windows para mostrar se o Mars está presente. As cores aparecem na tela. Esta versão não altera o teclado nem lê o que você digita.
 
 ## Experimente
 
-1. Clique em **WASD** ou arraste pelas teclas. Use **+ Camada** para criar uma pintura sobre a seleção. Sem uma seleção, a nova camada cobre todo o teclado.
-2. Escolha Sólida, Onda, Órbita, Impacto, Poeira ou Respiração. O botão direito sobre uma tecla define a origem espacial. Os efeitos usam as coordenadas do layout.
-3. Clique em um código de cor para escolher o canal A ou B e editar o hexadecimal. As amostras rápidas afetam o canal selecionado.
-4. **Ver área** recupera a máscara da camada. **Usar seleção** substitui essa máscara. A primeira camada da lista fica por cima. **Solo** isola a camada ativa na prévia.
-5. Arraste o marcador de tempo para pausar. Renomeie o perfil na barra superior e clique em **Salvar perfil**. Ao abrir o JSON, a cena volta pausada no instante salvo.
+1. Para uma única cor, clique em **Cor fixa em tudo**. Escolha uma das 155 amostras da colmeia ou digite RGB (0 a 255) ou HEX. **Aplicar em tudo** substitui a composição inteira. Ctrl+Z recupera as camadas anteriores.
+2. Para animar, escolha Onda, Órbita, Impacto, Poeira ou Respiração. O **brilho geral** afeta a cena inteira. **Velocidade** só aparece em efeitos animados. Em Órbita e Impacto, clique em **Centro do efeito** e depois em uma tecla.
+3. Para personalizar áreas, abra **Camadas**, selecione WASD e clique em **Nova**. A camada de cima cobre as de baixo apenas nas teclas da área dela. Use o olho para alternar a visibilidade e a opacidade para misturar as cores.
+4. Em uma animação, arraste o marcador para pausar. Salve o perfil em JSON. A versão 0.2 abre os perfis da 0.1 com brilho de 100%. Guarde uma cópia se ainda usar a versão antiga, que desconhece o campo de brilho.
+5. Abra **Ajuda** no aplicativo para consultar o guia com exemplos, atalhos e soluções rápidas.
 
 | Atalho | Ação |
 |---|---|
+| F1 | Alternar entre o editor e a ajuda |
 | Ctrl+S / Ctrl+O | Salvar / abrir |
 | Ctrl+Z / Ctrl+Y | Desfazer / refazer |
 | Esc | Limpar a seleção |
@@ -32,7 +33,7 @@ dotnet run --project src/Phobos.csproj --no-restore
 
 ### Verificar
 
-O primeiro comando roda as verificações do motor e dos perfis. O segundo também abre uma janela de teste e salva uma captura no caminho indicado. Não exige teclado conectado.
+O primeiro comando roda as verificações do motor e dos perfis. O segundo também abre uma janela de teste e salva uma captura no caminho indicado e duas imagens auxiliares no mesmo diretório. Não exige teclado conectado.
 
 ```powershell
 dotnet run --project tests/Checks.csproj --no-restore

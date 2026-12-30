@@ -55,8 +55,9 @@
           <TextBlock Foreground="#FF8458" FontWeight="Bold" Margin="-6,2,0,0">RGB</TextBlock>
         </StackPanel>
         <Border Grid.Column="1" Background="#383942" Width="1" Height="26" Margin="22,0"/>
-        <TextBox Grid.Column="2" x:Name="ProfileName" Background="Transparent" BorderThickness="0" Width="172" FontSize="15" FontWeight="SemiBold" MaxLength="48" ToolTip.Tip="Renomear perfil" AutomationProperties.Name="Nome do perfil" VerticalAlignment="Center"/>
+        <TextBox Grid.Column="2" x:Name="ProfileName" Background="Transparent" BorderThickness="0" Width="145" FontSize="15" FontWeight="SemiBold" MaxLength="48" ToolTip.Tip="Renomear perfil" AutomationProperties.Name="Nome do perfil" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Name="HelpTab" Classes="flat">Ajuda</Button>
           <Button Name="Undo" Classes="flat" ToolTip.Tip="Desfazer · Ctrl+Z" FontSize="20">↶</Button>
           <Button Name="Redo" Classes="flat" ToolTip.Tip="Refazer · Ctrl+Y" FontSize="20">↷</Button>
           <Button Name="OpenFile">Abrir</Button>
@@ -66,7 +67,7 @@
         </StackPanel>
       </Grid>
     </Border>
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Name="Editor" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="24,18,24,8" Spacing="14" MaxWidth="1580">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="12">
@@ -81,8 +82,13 @@
           </StackPanel>
         </Grid>
         <Border Classes="panel" ClipToBounds="True">
-          <Grid RowDefinitions="52,Auto,54">
+          <Grid RowDefinitions="52,Auto,Auto,Auto">
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="18,0">
+              <Button Name="Uniform" Classes="primary">Cor fixa em tudo</Button>
+              <TextBlock Grid.Column="1" Name="Scope" Margin="16,0" Classes="muted" TextTrimming="CharacterEllipsis"/>
+              <Button Grid.Column="2" Name="Advanced">Camadas</Button>
+            </Grid>
+            <Grid Name="Groups" Grid.Row="1" Height="40" ColumnDefinitions="Auto,*,Auto" Margin="18,0,18,6">
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <TextBlock Classes="kicker" Margin="0,0,8,0">SELEÇÃO</TextBlock>
                 <Button Name="AllKeys" Classes="slim">Tudo</Button>
@@ -96,10 +102,10 @@
                 <Button Name="ClearSelection" Classes="flat" Foreground="#FF9169">Limpar</Button>
               </StackPanel>
             </Grid>
-            <Border Grid.Row="1" Background="#101117" BorderThickness="0,1" BorderBrush="#292B35" Padding="16,6">
+            <Border Grid.Row="2" Background="#101117" BorderThickness="0,1" BorderBrush="#292B35" Padding="16,6">
               <p:Keyboard x:Name="Board" Height="348" AutomationProperties.Name="Teclado virtual. Use as setas e espaço para selecionar."/>
             </Border>
-            <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="18,0">
+            <Grid Name="Playback" Grid.Row="3" Height="52" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="18,0">
               <Button Name="Restart" Classes="flat" FontSize="18" ToolTip.Tip="Voltar ao início">↺</Button>
               <Button Name="Play" Grid.Column="1" Classes="primary" Width="32" Height="32" Padding="0" CornerRadius="16" ToolTip.Tip="Pausar ou reproduzir · Espaço"/>
               <TextBlock Name="ClockText" Grid.Column="2" FontFamily="Consolas" Foreground="#FF966C" Margin="14,0"/>
@@ -109,24 +115,32 @@
             </Grid>
           </Grid>
         </Border>
-        <Grid ColumnDefinitions="32*,14,68*" Height="252">
-          <Border Classes="panel" Padding="16,12">
-            <Grid RowDefinitions="36,*,34">
-              <DockPanel><Button Name="Add" Classes="slim" DockPanel.Dock="Right" Foreground="#FF956F">+ Camada</Button>
+        <Grid ColumnDefinitions="34*,14,66*" Height="254">
+          <Border Name="Basic" Classes="panel" Padding="16,14">
+            <Grid RowDefinitions="Auto,*,Auto">
+              <TextBlock Name="BasicTitle" Classes="section">Efeito no teclado inteiro</TextBlock>
+              <UniformGrid Name="Tiles" Grid.Row="1" Columns="2" Rows="3" Margin="-3,9"/>
+              <TextBlock Grid.Row="2" Name="TileHint" Classes="muted" TextWrapping="Wrap"/>
+            </Grid>
+          </Border>
+          <Border Name="LayerPanel" Classes="panel" Padding="14,10">
+            <Grid RowDefinitions="36,Auto,*,34">
+              <DockPanel><Button Name="Add" Classes="slim" DockPanel.Dock="Right" Foreground="#FF956F">Nova</Button>
                 <TextBlock Classes="section">Camadas</TextBlock></DockPanel>
-              <ScrollViewer Grid.Row="1" Margin="0,6" Name="LayerScroll"><StackPanel Name="LayerList" Spacing="5"/></ScrollViewer>
-              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="5">
-                <Button Name="Raise" Classes="slim" ToolTip.Tip="Mover para cima">↑</Button>
-                <Button Name="Lower" Classes="slim" ToolTip.Tip="Mover para baixo">↓</Button>
-                <Button Name="Solo" Classes="slim" ToolTip.Tip="Mostrar apenas a camada ativa">Solo</Button>
+              <TextBlock Classes="muted" Grid.Row="1" TextWrapping="Wrap">A de cima cobre as de baixo na sua área.</TextBlock>
+              <ScrollViewer Grid.Row="2" Margin="0,6" Name="LayerScroll"><StackPanel Name="LayerList" Spacing="5"/></ScrollViewer>
+              <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="4">
+                <Button Name="Raise" Classes="slim" Padding="6,5" ToolTip.Tip="Mover para cima">↑</Button>
+                <Button Name="Lower" Classes="slim" Padding="6,5" ToolTip.Tip="Mover para baixo">↓</Button>
+                <Button Name="Solo" Classes="slim" ToolTip.Tip="Mostrar apenas a camada ativa">Isolar</Button>
                 <Button Name="Delete" Classes="slim">Excluir</Button>
               </StackPanel>
             </Grid>
           </Border>
           <Border Grid.Column="2" Classes="panel" Padding="18,12">
-            <Grid RowDefinitions="36,*,32">
+            <Grid RowDefinitions="36,*,Auto">
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <TextBlock Classes="section">Ajustes do efeito</TextBlock>
+                <TextBlock Classes="section" Name="TitleEffect"/>
                 <ComboBox Name="Effects" Grid.Column="2" FontSize="14" MinWidth="160" CornerRadius="7" AutomationProperties.Name="Efeito"/>
               </Grid>
               <Grid Grid.Row="1" ColumnDefinitions="45*,24,55*" Margin="0,10">
@@ -141,26 +155,32 @@
                   <TextBlock Classes="muted" Name="PaletteHint" TextWrapping="Wrap"/>
                 </StackPanel>
                 <Grid Grid.Column="2" RowDefinitions="Auto,*,Auto,*,Auto,*">
-                  <DockPanel><TextBlock Name="OpacityText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Opacidade</TextBlock></DockPanel>
-                  <Slider Name="OpacityBar" Grid.Row="1" Maximum="100" SmallChange="1" AutomationProperties.Name="Opacidade"/>
-                  <DockPanel Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Velocidade</TextBlock></DockPanel>
+                  <DockPanel><TextBlock Name="BrightnessText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="BrightTitle">Brilho geral</TextBlock></DockPanel>
+                  <Slider Name="BrightnessBar" Grid.Row="1" Maximum="100" SmallChange="1" AutomationProperties.Name="Brilho geral"/>
+                  <DockPanel Name="SpeedGroup" Grid.Row="2"><TextBlock Name="SpeedText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Velocidade</TextBlock></DockPanel>
                   <Slider Name="SpeedBar" Grid.Row="3" Minimum="0.25" Maximum="4" TickFrequency="0.25" IsSnapToTickEnabled="True" AutomationProperties.Name="Velocidade"/>
-                  <DockPanel Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock Name="AngleLabel">Direção</TextBlock></DockPanel>
+                  <DockPanel Name="AngleGroup" Grid.Row="4"><TextBlock Name="AngleText" DockPanel.Dock="Right" Classes="muted"/><TextBlock>Direção da onda</TextBlock></DockPanel>
                   <Slider Name="AngleBar" Grid.Row="5" Maximum="360" SmallChange="1" AutomationProperties.Name="Direção"/>
+                  <Button Name="Center" Grid.Row="4" Grid.RowSpan="2" Classes="slim" HorizontalAlignment="Stretch"/>
+                  <TextBlock Name="FixedHint" Grid.Row="2" Grid.RowSpan="4" Classes="muted" TextWrapping="Wrap">A cor fixa fica acesa sem animação. Clique na cor para abrir o seletor RGB.</TextBlock>
                 </Grid>
               </Grid>
-              <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
-                <TextBlock Name="MaskCount" Classes="muted"/>
-                <Button Name="ShowMask" Grid.Column="1" Classes="slim" Margin="0,0,6,0">Ver área</Button>
-                <Button Name="SetMask" Grid.Column="2" Classes="slim" Foreground="#FF946B">Usar seleção</Button>
+              <Grid Name="LayerTools" Height="36" Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto">
+                <TextBlock Name="OpacityText" Classes="muted"/>
+                <Slider Grid.Column="1" Margin="10,0" Name="OpacityBar" Maximum="100" SmallChange="1" AutomationProperties.Name="Opacidade da camada"/>
+                <Button Name="ShowMask" Grid.Column="2" Classes="slim" Margin="0,0,6,0">Ver área</Button>
+                <Button Name="SetMask" Grid.Column="3" Classes="slim" Foreground="#FF946B">Usar seleção</Button>
               </Grid>
             </Grid>
           </Border>
         </Grid>
       </StackPanel>
     </ScrollViewer>
+    <ScrollViewer Name="Guide" Grid.Row="1" IsVisible="False">
+      <StackPanel Name="Chapters" Margin="32,22" MaxWidth="960" Spacing="12"/>
+    </ScrollViewer>
     <DockPanel Grid.Row="2" Margin="26,0">
-      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.1.0"/>
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="PHOBOS   /   0.2.0"/>
       <TextBlock Classes="muted" Name="Feedback" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
   </Grid>
