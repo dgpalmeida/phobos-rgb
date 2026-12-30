@@ -252,6 +252,52 @@ internal static class Checks
         english.AttachTray(false);
         english.Close();
         Check(!english.IsVisible && english.BackgroundIdle,"fechar sem manter na bandeja");
+        // Replay the Avalonia close notification without ending the Windows session.
+        var shutdown = new Studio(lib,new Preferences());
+        shutdown.Show();
+        shutdown.AttachTray(false);
+        shutdown.FindControl<TextBox>("ProfileName")!.Text = "Marte azul";
+        shutdown.Close();
+        void Notify(Studio owner, WindowCloseReason reason)
+        {
+            var notification = (WindowClosingEventArgs)Activator.CreateInstance(typeof(WindowClosingEventArgs),
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
+                null,[reason,false],null)!;
+            typeof(Window).GetMethod("OnClosing",System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(owner,[notification]);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Check(!notification.Cancel && !owner.IsVisible && owner.OwnedWindows.Count == 0,"sem diálogo na bandeja • "+reason);
+        }
+        Notify(shutdown,WindowCloseReason.OSShutdown);
+        Notify(shutdown,WindowCloseReason.ApplicationShutdown);
+        var recovered = lib.List().Single(n=>n.StartsWith("Recuperado "));
+        Check(recovered.EndsWith("Marte azul") && ProfileLibrary.Read(lib.PathFor(recovered)).Layers.Length==1 &&
+            ProfileLibrary.Read(lib.PathFor("Marte azul")).Layers.Length==2,"uma única recuperação sem sobrescrever o original");
+        shutdown.ExitStudio();
+        var unavailable = new Studio(lib,new Preferences());
+        unavailable.Show();
+        unavailable.AttachTray(false);
+        unavailable.FindControl<TextBox>("ProfileName")!.Text="Rascunho";
+        unavailable.Close();
+        var missing = sandbox.CreateSubdirectory("missing");
+        lib.Choose(missing.FullName);
+        missing.Delete();
+        File.WriteAllText(missing.FullName,"blocked");
+        Notify(unavailable,WindowCloseReason.OSShutdown);
+        lib.Choose(sandbox.FullName);
+        Notify(unavailable,WindowCloseReason.OSShutdown);
+        unavailable.ExitStudio();
+        var manual = new Studio(lib,new Preferences());
+        manual.Show();
+        manual.AttachTray(false);
+        manual.FindControl<TextBox>("ProfileName")!.Text="Teste";
+        manual.Close();
+        manual.ExitStudio();
+        Check(manual.IsVisible && manual.OwnedWindows.Count==1,"saída manual restaura a janela para confirmar");
+        manual.OwnedWindows.Single().Close(false);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        manual.FindControl<TextBox>("ProfileName")!.Text=Scene.Default.Name;
+        manual.ExitStudio();
         sandbox.Delete(true);
     }
 }

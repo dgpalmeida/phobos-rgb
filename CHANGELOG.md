@@ -1,5 +1,9 @@
 # Histórico
 
+## 0.6.1
+
+- Corrigido o erro de fechamento do Phobos na bandeja durante o desligamento do Windows. Alterações pendentes são salvas em uma cópia de recuperação quando a pasta de perfis está disponível. Sair manualmente continua pedindo confirmação.
+
 ## 0.6.0
 
 - Instalador Windows x64 por usuário com runtime incluído, ícone, atalhos e desinstalador.

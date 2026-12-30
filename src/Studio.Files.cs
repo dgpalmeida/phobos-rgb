@@ -74,6 +74,29 @@ public partial class Studio
 
     async void ConfirmExit(object? sender, WindowClosingEventArgs e)
     {
+        // Windows can request shutdown while the owner is hidden in the tray.
+        // A modal prompt cannot be shown then, and must not block session end.
+        if (e.CloseReason is WindowCloseReason.OSShutdown or WindowCloseReason.ApplicationShutdown)
+        {
+            CommitName();
+            if (saved != Fingerprint())
+            {
+                try
+                {
+                    var prefix = L("Recuperado", "Recovered") + DateTime.Now.ToString(" yyyyMMdd-HHmmss-fff ");
+                    var name = string.Concat(Current.Name.Take(48-prefix.Length)
+                        .Where(c => !Path.GetInvalidFileNameChars().Contains(c))).TrimEnd(' ','.');
+                    library.Save(Current with { Name = prefix + (name.Length == 0 ? "Phobos" : name), Time = seconds },false);
+                    saved = Fingerprint();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                {
+                    // The profile folder may be unavailable during sign-out.
+                    System.Diagnostics.Trace.TraceWarning("Profile recovery failed: {0}", ex.GetType().Name);
+                }
+            }
+            return;
+        }
         if (busy) { e.Cancel = true; return; }
         if (!exiting && tray != null && preferences.CloseToTray &&
             e.CloseReason is WindowCloseReason.WindowClosing or WindowCloseReason.Undefined)
@@ -86,7 +109,7 @@ public partial class Studio
         CommitName();
         if (saved == Fingerprint()) return;
         e.Cancel = true;
-        if (confirming) return;
+        if (confirming || !IsVisible) return;
         confirming = true;
         bool close = await Prompt(L("Descartar alterações?","Discard changes?"), new TextBlock { Text = L("Cancele para salvar o perfil antes de sair.","Cancel to save your profile before quitting.") }, L("Descartar e sair","Discard and quit"));
         confirming = false;

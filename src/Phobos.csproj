@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
     <Product>Phobos RGB</Product>
     <ApplicationIcon>Phobos.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
